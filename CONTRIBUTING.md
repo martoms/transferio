@@ -16,9 +16,13 @@ Start with the narrowest relevant command. Run `pnpm check` before submitting a 
 | `pnpm run eval` | One verification method for each scenario |
 | `pnpm lint` | ESLint rules for JavaScript, with zero warnings |
 | `pnpm format:check` | Prettier formatting for source, configuration and data |
+| `pnpm typecheck` | Strict TypeScript checks on the client, configuration, server and tests |
 | `pnpm test:unit` | Scenario parsing and evidence validation |
 | `pnpm test:integration` | CLI behavior and hook installation in disposable directories |
 | `pnpm test:regression` | Previously reproduced failures in the evidence checker and graph updater |
+| `pnpm build` | Production client bundle |
+
+Use `pnpm dev` for a local Vite server bound to all interfaces. Use only a trusted network. Browser tests require `pnpm exec playwright install chromium --only-shell`. Run `pnpm test:browser workspace` for theme, keyboard and layout checks. The transfer acceptance test starts with a missing QR and becomes a required check when delivery is wired. Keep browser tests serial, using synthetic data and no traces or media artifacts.
 
 Use `pnpm test` to run all three Vitest suites. For one file, run `pnpm exec vitest run tests/regression/graphify.test.mjs`. The graph tests use temporary Git repositories and a stand-in for Graphify. CI needs neither Graphify nor a Codex account.
 

@@ -1,0 +1,119 @@
+import { CircleHelp, LockKeyhole, Monitor, Moon, Sun, X } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Button } from './Button'
+
+const themes = { System: Monitor, Light: Sun, Dark: Moon }
+type Theme = keyof typeof themes
+
+const preference = (): Theme => {
+  try {
+    const saved = localStorage.getItem('transferio.theme')
+    if (saved === 'Dark' || saved === 'Light') return saved
+  } catch {
+    /* Storage can be disabled. */
+  }
+  return 'System'
+}
+
+const Appearance = () => {
+  const [theme, select] = useState(preference)
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem('transferio.theme', theme)
+    } catch {
+      /* Use tab memory instead. */
+    }
+  }, [theme])
+  return (
+    <div className="themes flex" role="group" aria-label="Appearance">
+      {Object.entries(themes).map(([name, Icon]) => (
+        <Button
+          variant="quiet"
+          key={name}
+          title={name}
+          aria-label={name}
+          aria-pressed={theme === name}
+          onClick={() => select(name as Theme)}
+        >
+          <Icon aria-hidden="true" />
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+const Help = () => {
+  const dialog = useRef<HTMLDialogElement>(null)
+  return (
+    <>
+      <Button
+        variant="quiet"
+        className="help"
+        aria-label="How it works"
+        onClick={() => dialog.current?.showModal()}
+      >
+        <CircleHelp aria-hidden="true" />
+        <span>How it works</span>
+      </Button>
+      <dialog ref={dialog} aria-labelledby="help-title">
+        <div className="row">
+          <h2 id="help-title">How it works</h2>
+          <Button variant="quiet" aria-label="Close" onClick={() => dialog.current?.close()}>
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+        <ol>
+          <li>
+            Open Transferio on your computer. Scan its QR with your phone’s camera, open the invite
+            link or enter the pairing code on the other device.
+          </li>
+          <li>Compare all six verification digits. Approve on both screens only if they match.</li>
+          <li>
+            Send text in either direction. Copy what you want to keep before leaving the page.
+          </li>
+        </ol>
+        <p>
+          Use a private Wi-Fi network. Pairing needs internet access. Text goes directly between
+          these tabs.
+        </p>
+      </dialog>
+    </>
+  )
+}
+
+export const Workspace = ({ children, status }: { children: ReactNode; status: string }) => (
+  <>
+    <header>
+      <div className="bar row">
+        <div className="brand flex items-center gap-2">
+          <svg aria-hidden="true" viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="11" fill="currentColor" />
+            <path
+              d="M8 13h19l-5-5M28 23H9l5 5"
+              stroke="var(--on-accent)"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          Transferio
+        </div>
+        <div className="tools flex items-center">
+          <Help />
+          <Appearance />
+        </div>
+      </div>
+    </header>
+    <main>
+      {children}
+      <p className="notice" role="status" aria-atomic="true">
+        {status}
+      </p>
+    </main>
+    <footer className="flex items-center justify-center gap-2">
+      <LockKeyhole aria-hidden="true" />
+      Direct, encrypted transfers between your devices
+    </footer>
+  </>
+)

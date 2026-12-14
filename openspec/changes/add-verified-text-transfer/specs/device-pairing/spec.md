@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Single-use invitation
-A host SHALL issue an invitation usable for two minutes by QR, copyable link or rate-limited short code. Only one guest may claim it. The desktop SHALL never request camera access.
+A host SHALL issue an invitation initially usable for two minutes by QR, copyable link or rate-limited short code. Only one guest may claim it across all three paths. The desktop SHALL never request camera access.
 
 #### Scenario: Join from a phone
 - **WHEN** a phone opens the QR link using its camera
@@ -9,7 +9,11 @@ A host SHALL issue an invitation usable for two minutes by QR, copyable link or 
 
 #### Scenario: Join without a camera
 - **WHEN** the guest pastes a valid link or types the short code
-- **THEN** the same mutual verification is required
+- **THEN** the same mutual verification is required and the service receives neither the link secret nor unencrypted connection descriptions
+
+#### Scenario: Excessive claims
+- **WHEN** the same source makes repeated guesses, including unsuccessful ones
+- **THEN** throttle further claims before lookup without interrupting already approved channels
 
 #### Scenario: Expired, revoked or claimed invitation
 - **WHEN** someone tries to reuse an invitation or a third device tries to claim it

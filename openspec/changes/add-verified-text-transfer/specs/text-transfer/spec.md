@@ -15,6 +15,11 @@ Each approved participant SHALL be able to send plain text in either direction w
 - **WHEN** sending is interrupted before acknowledgement
 - **THEN** the sender does not see a false delivery confirmation and a retry of the same message does not duplicate it
 
+#### Scenario: Retry after removal
+- **GIVEN** a received message was removed locally or cleared before its acknowledgement reached the sender
+- **WHEN** the sender retries that ID during the same approved session
+- **THEN** acknowledge it again without restoring the text, retaining only the received ID for deduplication until trust ends
+
 ### Requirement: User-controlled clipboard
 The app SHALL copy a received message only in response to an explicit Copy action and SHALL NOT read or synchronize the clipboard automatically.
 

@@ -17,6 +17,14 @@ Serve a React and TypeScript workspace from Vercel. Use short-lived Node functio
 
 Use browser cryptography to protect setup messages. Compare a short authentication string bound to both negotiated WebRTC certificate fingerprints, in host and guest order, before allowing content. Neither side may bypass the peer's explicit confirmation. Rate-limit claims and lookups, bound request sizes and keep credentials server-side. Use no camera API on the computer.
 
+### Implementation decisions for review
+
+An eight-digit code locates a room. All entry paths use the same digest of the code. Brute force can recover a short number, so it conveys no trust. A QR or link additionally carries a random 256-bit key in its fragment. Both browsers exchange ephemeral P-256 public keys. Derive an AES-GCM key from ECDH using HKDF, mixing in the link key for link joins. A typed code uses no link key. Encrypt both descriptions with direction-specific associated data. See the [threat model](../../../docs/decisions/002-pairing.md) for the limits of this approach.
+
+Warn once when 30 seconds remain. Each of ten extensions adds 120 seconds to the same unclaimed invitation. Never extend the claim window after it closes. A claim starts a separate setup deadline. An approved connection has no expiry.
+
+After local removal or clear, retain only received IDs for the live pair. A retry gets another receipt without another entry. Forget IDs and recovery material together when trust ends.
+
 ### Live session
 
 Use an ordered, reliable WebRTC data channel. Restrict signaling to connection setup and recovery. Payloads, filenames, secrets and invitations must stay out of diagnostics, web caches and service analytics. Prefer local candidates, allow direct connectivity assisted by STUN, and configure no TURN servers. An invitation timeout must never expire a verified channel.

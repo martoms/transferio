@@ -8,7 +8,11 @@ Contributor tooling lives in `tools`. The `check-evidence.mjs` CLI reads OpenSpe
 
 The workspace runs ESLint, Prettier and three Vitest suites through [the same ordered checks](../CONTRIBUTING.md#run-checks) locally and in CI. Tests use synthetic inputs and temporary repositories. These tools run independently of the browser data flow.
 
-## Planned browser release
+## Browser workspace
+
+Vite builds the root `index.html`. The React entry point is `src/main.tsx`. The shared workspace renders help, a live status region and theme controls. Only the theme preference belongs in local storage. The Vite configuration disables automatic environment file loading. Run `pnpm dev` for development and `pnpm build` for the static client.
+
+## Planned connection
 
 The Vite client and Node functions will deploy together on Vercel. The client owns the interface, peer connection, consent and session history. Signaling exchanges short-lived setup messages through Redis. A successful introduction must never authorize content on its own.
 
@@ -18,7 +22,7 @@ The Vite client and Node functions will deploy together on Vercel. The client ow
 4. Acknowledge messages in the receiving tab. Keep the transcript in memory.
 5. Recover only when both tabs prove possession of the approved session. Re-pair after a reload.
 
-See the [design](../openspec/changes/add-verified-text-transfer/design.md) and [pairing decision](decisions/001-direct-transfer.md).
+See the [design](../openspec/changes/add-verified-text-transfer/design.md), [pairing decision](decisions/001-direct-transfer.md) and [threat model](decisions/002-pairing.md).
 
 ## Boundaries
 
