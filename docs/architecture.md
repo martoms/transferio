@@ -4,6 +4,8 @@
 
 The pnpm workspace owns the pinned OpenSpec CLI and shared verification commands. Proposed behavior lives under `openspec/changes`. Accepted capability specifications live under `openspec/specs`. An empty accepted directory means the first change is still in progress.
 
+Contributor tooling lives in `tools`. One check compares the scenario names to `evals/verified-text.json`. An optional local graph updater handles Git and Codex events. Neither utility participates in the browser's data flow.
+
 ## Planned browser release
 
 The Vite client and Node functions will deploy together on Vercel. The client owns the interface, peer connection, consent and session history. Signaling exchanges short-lived setup messages through Redis. A successful introduction must never authorize content on its own.

@@ -22,3 +22,15 @@ Start without an assistant using `pnpm exec openspec new change <name>`. Use `pn
 Read the relevant specifications and the actual source. Start from an observable scenario and show the failing behavior before writing a fix. Review tests for missing cases, especially privacy, peer identity, browser limitations and recovery. Include the change name, evidence, unverified conditions and remaining risks in the PR.
 
 Validation checks document structure. It cannot demonstrate that the browser behaved correctly. Mark tasks complete only with evidence and archive only completed behavior. Keep model configuration, personal instructions, prompts containing private information and live session data out of commits.
+
+Use the [review workflow](workflows/review.md) and [scenario matrix](../evals/README.md) to turn each requirement into evidence. Run `pnpm check` for the local foundation checks. Independent review and Playwright test planning are optional, and CI requires no assistant subscription.
+
+## Local dependency graph
+
+Use Graphify 0.9.95 on PATH. Review `tools/install-hooks.mjs` and `tools/graphify.mjs` before enabling them in a trusted checkout. Run `pnpm hooks:install`, then `pnpm graph:update` to create the initial graph. Review the project Stop hook in Codex under Settings → Hooks or with `/hooks` in the CLI. Codex skips untrusted definitions.
+
+The installer registers a local Git post-commit hook and a Codex Stop hook. It preserves unrelated configuration and refuses to replace a custom Git hook. If you already have one, chain `node tools/graphify.mjs` at the end of it. Keep hooks disabled while reviewing branches you do not trust.
+
+Both paths use the same content fingerprint, including uncommitted and untracked source files. A lock keeps the rebuilds serial. Only a successful `graphify update .` records a fingerprint. A failed update leaves the commit intact. Run `pnpm graph:update` to retry. A missing graph forces a refresh.
+
+Read `graphify-out/GRAPH_REPORT.md` or run `graphify query "What calls this module?"` to explore relationships, then confirm them in source. This local refresh extracts code structure. Review changes to prose and OpenSpec manually. Do not commit generated graphs or personal assistant configuration.
