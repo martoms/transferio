@@ -4,7 +4,9 @@
 
 The pnpm workspace owns the pinned OpenSpec CLI and shared verification commands. Proposed behavior lives under `openspec/changes`. Accepted capability specifications live under `openspec/specs`. An empty accepted directory means the first change is still in progress.
 
-Contributor tooling lives in `tools`. One check compares the scenario names to `evals/verified-text.json`. An optional local graph updater handles Git and Codex events. Neither utility participates in the browser's data flow.
+Contributor tooling lives in `tools`. The `check-evidence.mjs` CLI reads OpenSpec and `evals/verified-text.json`. The validator in `evidence.mjs` compares scenario names and checks for missing, stale or duplicate entries. An optional local graph updater handles Git and Codex events.
+
+The workspace runs ESLint, Prettier and three Vitest suites through [the same ordered checks](../CONTRIBUTING.md#run-checks) locally and in CI. Tests use synthetic inputs and temporary repositories. These tools run independently of the browser data flow.
 
 ## Planned browser release
 

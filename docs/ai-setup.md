@@ -17,6 +17,19 @@ Install dependencies with `pnpm install --frozen-lockfile`. Run `pnpm spec:init`
 
 Start without an assistant using `pnpm exec openspec new change <name>`. Use `pnpm exec openspec status --change <name>` to inspect artifact progress and `pnpm spec:check` for strict validation.
 
+## Local instructions and reviewers
+
+Open the repository root in Codex. An optional project [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) can point to the shared guides, review checkpoints, local test commands and Git conventions. It is separate from the generated OpenSpec skills in `.agents/skills/`.
+
+For an independent review, define [project subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) in `.codex/agents/`. Keep the roles narrow and use only the review a change needs.
+
+| Role | Review question |
+| --- | --- |
+| `spec_reviewer` | Does each changed scenario have a meaningful assertion, including a failing case? |
+| `privacy_reviewer` | Can either tab bypass approval, retain data unexpectedly or send content through signaling? |
+
+Give the reviewer a change name and a specific diff. Request findings with file references and synthetic checks. Keep edits in the main session and verify each finding. Agent instructions guide behavior within the parent session's permissions. The repository ignores root-level `AGENTS.md`, `.codex/` and `.agents/`. Put shared conventions in the contributor guides.
+
 ## Review evidence
 
 Read the relevant specifications and the actual source. Start from an observable scenario and show the failing behavior before writing a fix. Review tests for missing cases, especially privacy, peer identity, browser limitations and recovery. Include the change name, evidence, unverified conditions and remaining risks in the PR.
@@ -29,7 +42,7 @@ Use the [review workflow](workflows/review.md) and [scenario matrix](../evals/RE
 
 Use Graphify 0.9.95 on PATH. Review `tools/install-hooks.mjs` and `tools/graphify.mjs` before enabling them in a trusted checkout. Run `pnpm hooks:install`, then `pnpm graph:update` to create the initial graph. Review the project Stop hook in Codex under Settings → Hooks or with `/hooks` in the CLI. Codex skips untrusted definitions.
 
-The installer registers a local Git post-commit hook and a Codex Stop hook. It preserves unrelated configuration and refuses to replace a custom Git hook. If you already have one, chain `node tools/graphify.mjs` at the end of it. Keep hooks disabled while reviewing branches you do not trust.
+The installer resolves paths from the checkout root, registers a local Git post-commit hook and adds a Codex Stop hook. Repeating the installation preserves unrelated configuration and avoids duplicate hooks. If you use a custom Git hook or hooks directory, the installer stops before writing either hook. Chain `node tools/graphify.mjs` from your existing post-commit hook. Keep hooks disabled while reviewing branches you do not trust.
 
 Both paths use the same content fingerprint, including uncommitted and untracked source files. A lock keeps the rebuilds serial. Only a successful `graphify update .` records a fingerprint. A failed update leaves the commit intact. Run `pnpm graph:update` to retry. A missing graph forces a refresh.
 

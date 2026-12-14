@@ -6,6 +6,24 @@ Use Node.js 24 and pnpm 10.28.2. Install with `pnpm install --frozen-lockfile` a
 
 Start behavior changes in OpenSpec. Include the outcome, non-goals, trust boundaries and observable examples. A bug report should give a small reproduction with dummy data and the browser version. Keep defects and security-sensitive details out of public examples if they could expose someone else's data.
 
+## Run checks
+
+Start with the narrowest relevant command. Run `pnpm check` before submitting a layer. It runs the following checks in order and stops on the first failure.
+
+| Command | What it checks |
+| --- | --- |
+| `pnpm spec:check` | OpenSpec structure and rules |
+| `pnpm run eval` | One verification method for each scenario |
+| `pnpm lint` | ESLint rules for JavaScript, with zero warnings |
+| `pnpm format:check` | Prettier formatting for source, configuration and data |
+| `pnpm test:unit` | Scenario parsing and evidence validation |
+| `pnpm test:integration` | CLI behavior and hook installation in disposable directories |
+| `pnpm test:regression` | Previously reproduced failures in the evidence checker and graph updater |
+
+Use `pnpm test` to run all three Vitest suites. For one file, run `pnpm exec vitest run tests/regression/graphify.test.mjs`. The graph tests use temporary Git repositories and a stand-in for Graphify. CI needs neither Graphify nor a Codex account.
+
+Keep focused logic tests under `tests/unit` and boundary tests under `tests/integration`. For a defect, reproduce it in `tests/regression` before fixing it. When a change implements a product scenario, cite its ID and the observed result. Browser and device checks are separate from the current tooling tests.
+
 ## Submit a change
 
 Branch from `develop` using `feature/<topic>`. Write focused Conventional Commits. Stage named paths and review the staged diff to keep credentials and local assistant configuration private.

@@ -1,28 +1,19 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { strict as assert } from 'node:assert'
+import { validateEvidence } from './evidence.mjs'
 
 const change = 'openspec/changes/add-verified-text-transfer/specs'
-const root = resolve(existsSync(change) ? change : 'openspec/specs')
+const active = existsSync(change)
+const root = resolve(active ? change : 'openspec/specs')
+// Released specs also include capabilities outside this change's matrix.
+const capabilities = active
+  ? readdirSync(root, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+  : ['accessibility', 'device-pairing', 'text-transfer']
+const specs = Object.fromEntries(
+  capabilities.map((name) => [name, readFileSync(resolve(root, name, 'spec.md'), 'utf8')])
+)
 const matrix = JSON.parse(readFileSync('evals/verified-text.json', 'utf8'))
-const ids = new Set()
-const scenarios = new Set()
-for (const entry of readdirSync(root, { withFileTypes: true })) {
-  if (!entry.isDirectory()) continue
-  const spec = readFileSync(resolve(root, entry.name, 'spec.md'), 'utf8')
-  for (const [, name] of spec.matchAll(/^#### Scenario: (.+)$/gm)) {
-    const key = entry.name + '/' + name.trim()
-    assert(!scenarios.has(key), 'Duplicate scenario: ' + key)
-    scenarios.add(key)
-  }
-}
-
-assert(scenarios.size, 'No OpenSpec scenarios found')
-for (const { id, capability, scenario, check } of matrix) {
-  assert(/^[A-Z0-9]+-\d{3}$/.test(id) && !ids.has(id), 'Invalid or duplicate ID: ' + id)
-  ids.add(id)
-  assert(check?.trim(), 'Missing verification method: ' + id)
-  assert(scenarios.delete(capability + '/' + scenario), 'Unknown or duplicate mapping: ' + id)
-}
-assert.equal(scenarios.size, 0, 'Missing checks for ' + [...scenarios].join(', '))
-console.log(ids.size + ' scenarios have verification methods. This does not run the product tests.')
+const count = validateEvidence(specs, matrix)
+console.log(count + ' scenarios have verification methods. This does not run the product tests.')
