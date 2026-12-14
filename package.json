@@ -1,0 +1,19 @@
+{
+  "name": "transferio",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "spec:init": "openspec init --tools codex --profile core --scope project",
+    "spec:check": "openspec validate --all --strict --no-interactive",
+    "spec:status": "openspec list"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "2.4.1"
+  }
+}
