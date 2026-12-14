@@ -1,0 +1,14 @@
+.env
+.env.*
+.git/
+.agents/
+.codex/
+.hallmark/
+.codex-attachments/
+node_modules/
+.vercel/
+dist/
+coverage/
+playwright-report/
+test-results/
+graphify-out/
