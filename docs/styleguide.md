@@ -26,4 +26,6 @@ Use TypeScript for browser and protocol code. Prefer named arrow functions, smal
 
 The browser uses locally bundled Inter, Lucide icons, Tailwind and semantic tokens in `src/style.css`. The local shadcn-style Button uses Radix Slot and class variants. Use native controls and dialogs with accessible names. Keep focus visible and status updates in the persistent live region.
 
+The desktop invitation puts the QR and timer beside code and link actions. The panel stacks on narrow screens. Keep the pairing number in two groups of four, visually distinct from the two groups of three used for verification. Count down visually and announce one warning per expiry window.
+
 Run `pnpm lint` for JavaScript and TypeScript, `pnpm typecheck` for strict TypeScript and `pnpm format:check` for Prettier. Use `pnpm format` to apply the shared formatting rules, then review the diff. Prettier uses single quotes, a 100-column target and LF endings.

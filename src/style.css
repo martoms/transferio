@@ -280,11 +280,9 @@ li + li {
     width: min(1.2rem, 32px);
     height: min(1.2rem, 32px);
   }
+}
+@media (max-width: 23rem) {
   .bar {
-    justify-content: center;
-  }
-  .brand {
-    width: 100%;
     justify-content: center;
   }
 }
