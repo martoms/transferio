@@ -11,6 +11,10 @@ test-results/
 graphify-out/
 .hallmark/
 .codex-attachments/
+# Local assistant instructions, hooks and generated skills
+/AGENTS.md
+/.codex/
+/.agents/
 *.local.log
 .DS_Store
 Thumbs.db

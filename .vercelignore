@@ -1,6 +1,7 @@
 .env*
 .git/
 .codex/
+AGENTS.md
 .agents/
 graphify-out/
 .hallmark/

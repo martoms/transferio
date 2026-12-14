@@ -23,3 +23,5 @@ Check both themes at 320 CSS pixels, 200% text enlargement and 400% zoom. Measur
 ## Code
 
 Use TypeScript for browser and protocol code. Prefer named arrow functions, small modules and explicit boundaries between UI, transport and persistence. Omit semicolons unless required to avoid parsing ambiguity. Render peer strings as text and validate message shapes before updating UI.
+
+The current Node tools and tests use JavaScript modules. Run `pnpm lint` for ESLint and `pnpm format:check` for Prettier. Use `pnpm format` to apply the shared formatting rules, then review the diff. Prettier uses single quotes, a 100-column target and LF endings. When adding the TypeScript client, extend linting and type checks to cover browser code.

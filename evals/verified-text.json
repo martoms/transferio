@@ -51,7 +51,7 @@
     "id": "NET-004",
     "capability": "device-pairing",
     "scenario": "Trust ends",
-    "check": "Reload a participant. Its old proof must no longer establish trust."
+    "check": "Repeat with explicit disconnect, reload, tab closure and a new pairing. In every case the former proof must fail and fresh verification must be required."
   },
   {
     "id": "TEXT-001",
@@ -81,7 +81,7 @@
     "id": "TEXT-005",
     "capability": "text-transfer",
     "scenario": "Copy unavailable",
-    "check": "Deny clipboard writes. Select the original message manually."
+    "check": "Deny clipboard writes. Check for manual copy instructions, selectable original text and no success announcement."
   },
   {
     "id": "TEXT-006",
@@ -93,7 +93,7 @@
     "id": "TEXT-007",
     "capability": "text-transfer",
     "scenario": "Discard received items",
-    "check": "Cancel clearing, then confirm clearing."
+    "check": "Try clearing and starting another pairing separately. Each must warn, preserve items on cancellation and discard them only on confirmation."
   },
   {
     "id": "PRIV-001",

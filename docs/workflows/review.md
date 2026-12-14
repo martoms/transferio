@@ -20,3 +20,5 @@ Use Playwright planning and generation against local synthetic examples. Verify 
 ## CI contract
 
 Transferio CI queues all branches in one concurrency group. A single job runs its steps in order and ordinary failure stops that run. Keep subsequent checks serial. Do not add a matrix, background test workers, unconditional follow-up steps or ignored failures. Fork checks need no production credentials.
+
+The [local check sequence](../../CONTRIBUTING.md#run-checks) mirrors CI. Each Vitest suite uses one worker, disables file parallelism and stops at its first failed test. Preserve those settings when adding product tests.
