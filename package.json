@@ -9,6 +9,11 @@
     "node": ">=22.20.0"
   },
   "scripts": {
+    "hooks:install": "node tools/install-hooks.mjs",
+    "graph:update": "node tools/graphify.mjs",
+    "test:tools": "node --test --test-concurrency=1 --test-reporter=spec tools/*.test.mjs",
+    "eval": "node tools/check-evidence.mjs",
+    "check": "pnpm spec:check && pnpm eval && pnpm test:tools",
     "spec:init": "openspec init --tools codex --profile core --scope project",
     "spec:check": "openspec validate --all --strict --no-interactive",
     "spec:status": "openspec list"

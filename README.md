@@ -11,10 +11,12 @@ Use Node.js 24 and pnpm 10.28.2. Start from `develop`.
 ```sh
 pnpm install --frozen-lockfile
 pnpm spec:status
-pnpm spec:check
+pnpm check
 ```
 
 [Contributing](CONTRIBUTING.md) explains the Git workflow. Read the [architecture](docs/architecture.md), [interface guide](docs/styleguide.md) and [OpenSpec workflow](docs/ai-setup.md) before changing a capability.
+
+The [verification matrix](evals/README.md) maps scenarios to evidence. GitHub Actions queues changes and stops a run at its first failed step.
 
 Please use synthetic text and files in examples and issue reports. See [security reporting](SECURITY.md) for private disclosure.
 
