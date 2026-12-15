@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { history } from '../text/history'
 import { handshake } from './handshake'
 import { connect } from './rtc'
 import {
@@ -12,6 +13,7 @@ import {
 } from './signal'
 
 interface State {
+  noticeId?: number
   phase:
     'loading' | 'inviting' | 'connecting' | 'verify' | 'ready' | 'recovering' | 'ended' | 'error'
   status: string
@@ -21,7 +23,8 @@ interface State {
 }
 export const useSession = create<State>(() => ({ phase: 'loading', status: '' }))
 const set = useSession.setState
-export const announce = (status: string) => set({ status })
+export const announce = (status: string) =>
+  set((s) => ({ status, noticeId: (s.noticeId ?? 0) + 1 }))
 type Transport = ReturnType<typeof handshake>
 type Pair = {
   role: Role
@@ -44,6 +47,7 @@ export const write = (data: unknown) => {
   }
 }
 export const disconnect = (status = 'Disconnected.', phase: 'ended' | 'error' = 'ended') => {
+  history.forget()
   const old = pair
   pair = undefined
   if (old) {
@@ -179,6 +183,12 @@ const run = async (current: Pair, entry?: Entry) => {
                 : { status: 'Other device confirmed. Check the digits before approving.' }
             )
           ),
+        provisional: (key) =>
+          guard(() => {
+            // A lost final proof can be retried, but never unlocks content.
+            current.recovery = key
+            deadline = setTimeout(lost, 20000)
+          }),
         connected: (key) =>
           guard(() => {
             clearDeadline()
@@ -189,7 +199,11 @@ const run = async (current: Pair, entry?: Entry) => {
             )
           }),
         ended: () => guard(() => disconnect('The other device ended the connection.')),
-        receive: () => {},
+        receive: (packet) =>
+          guard(() => {
+            const update = history.receive(packet, write)
+            if (update) announce(update)
+          }),
       },
       recovery
     )
@@ -215,7 +229,21 @@ const run = async (current: Pair, entry?: Entry) => {
   }
 }
 
-export const begin = (entry?: Entry) => {
+export const begin = (entry?: Entry, replacing = false) => {
+  const { items, draft } = history.useHistory.getState()
+  if (
+    (items.length || draft) &&
+    !window.confirm('Start a new pairing and discard this tab’s messages and draft?')
+  )
+    return
+  if (
+    replacing &&
+    !items.length &&
+    !draft &&
+    !window.confirm('End the current pairing and join another device?')
+  )
+    return
+  history.reset()
   disconnect()
   if (!window.isSecureContext || !crypto.subtle || !window.RTCPeerConnection) {
     disconnect('Use HTTPS or localhost in a browser that supports WebRTC.', 'error')

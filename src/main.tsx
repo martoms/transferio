@@ -4,6 +4,7 @@ import './style.css'
 import { App } from './App'
 import { announce, begin, disconnect } from './pairing/session'
 import { parseEntry } from './pairing/signal'
+import { history as messages } from './text/history'
 
 const launch = () => {
   if (!location.hash) {
@@ -24,7 +25,10 @@ window.addEventListener('hashchange', () => {
     announce('Invalid invitation. Ask for a new link.')
     return
   }
-  if (window.confirm('End the current pairing and join another device?')) begin(entry)
+  begin(entry, true)
 })
-window.addEventListener('pagehide', () => disconnect())
+window.addEventListener('pagehide', () => {
+  disconnect()
+  messages.reset()
+})
 createRoot(document.getElementById('root')!).render(<App />)

@@ -82,7 +82,15 @@ const Help = () => {
   )
 }
 
-export const Workspace = ({ children, status }: { children: ReactNode; status: string }) => (
+export const Workspace = ({
+  children,
+  status,
+  noticeId,
+}: {
+  children: ReactNode
+  status: string
+  noticeId?: number
+}) => (
   <>
     <header>
       <div className="bar row">
@@ -108,7 +116,7 @@ export const Workspace = ({ children, status }: { children: ReactNode; status: s
     <main>
       {children}
       <p className="notice" role="status" aria-atomic="true">
-        {status}
+        <span key={noticeId}>{status}</span>
       </p>
     </main>
     <footer className="flex items-center justify-center gap-2">

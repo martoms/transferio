@@ -1,6 +1,12 @@
 # Transferio
 
-Send files and text between a phone and a computer. The goal is one scan, two confirmations and a direct connection between browsers.
+Send plain text directly between a phone and a computer. Scan once, compare the digits and confirm on both screens. No accounts or PC camera.
+
+## Try it locally
+
+With Node 24 and pnpm 10.28.2, run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open the same localhost URL in two browser windows. Enter the first window’s eight-digit code in the second. Compare the separate six digits and confirm on both screens. Send with the button or Ctrl+Enter. Copy anything you need before closing the tab.
+
+Development uses in-memory signaling. A phone needs a trusted HTTPS origin. The hosted endpoint requires private Redis settings described in the [architecture guide](docs/architecture.md). Initial pairing needs signaling. A shared private network works best. Networks that block direct traffic cannot use a relay. Release verification on a physical iPhone remains open.
 
 **Status** · The first change covers verified pairing and text sharing. See the [active proposal](openspec/changes/add-verified-text-transfer/proposal.md) for scope and [acceptance scenarios](openspec/changes/add-verified-text-transfer/specs). Resumable files and an offline Windows companion follow separately.
 

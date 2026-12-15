@@ -3,7 +3,6 @@
   background: var(--paper);
   border: 1px solid var(--rule);
   border-radius: 1.5rem;
-  box-shadow: var(--shadow);
 }
 .invite {
   display: grid;

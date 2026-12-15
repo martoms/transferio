@@ -11,6 +11,7 @@ const control = z.strictObject({
 const leave = z.strictObject({ v: z.literal(1), type: z.literal('leave') })
 
 export interface Events {
+  provisional?: (key: string) => void
   verify: (digits: string) => void
   waiting: (local: boolean) => void
   connected: (key: string) => void
@@ -44,6 +45,7 @@ export const handshake = (
     step = 'proof'
     settling = (async () => {
       sessionKey = await digest('session/' + transcript + '/' + ordered(mine, theirs))
+      events.provisional?.(sessionKey)
       emit('proof', await proof(sessionKey, role + '/' + transcript))
     })()
     await settling
