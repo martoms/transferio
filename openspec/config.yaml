@@ -1,0 +1,24 @@
+schema: spec-driven
+skillsScope: project
+context: |
+  Transferio pairs two people or devices without accounts. Windows and iPhone Safari are the first release targets.
+  Never route files, filenames or text through signaling. No automatic clipboard access or PC camera.
+  Confirm consent on both devices. Preserve a camera-free and keyboard-accessible alternative.
+  Treat QR contents, invitations, credentials, messages and files as sensitive. Use synthetic fixtures.
+  Target WCAG 2.2 AA in light and dark mode. Respect explicit theme choices independently of OS appearance.
+rules:
+  proposal:
+    - Explain the user outcome, affected capabilities and exclusions.
+  design:
+    - Identify trust boundaries, mobile limitations and recovery or rollback behavior.
+  specs:
+    - State an observable success condition and failure scenario for every changed behavior.
+  tasks:
+    - Include executable checks, real device checks where appropriate and documentation updates.
+operations:
+  apply:
+    guidance:
+      - Establish regression evidence before implementing behavior. Report missing evidence honestly.
+  archive:
+    guidance:
+      - Compare scenarios with actual test evidence before moving a change into the released specs.

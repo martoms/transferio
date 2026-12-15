@@ -1,0 +1,33 @@
+# Interface and code conventions
+
+## Design direction
+
+A quiet, practical workspace with generous spacing, flat neutral surfaces and a single teal accent. The live QR and transfer history are the main visual elements. Keep the QR dark on a light surface in every mode.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Canvas | `#F7FAF9` | `#0E1716` |
+| Text | `#132421` | `#ECF6F4` |
+| Secondary text | `#465B57` | `#AABFBB` |
+| Accent | `#0F766E` | `#5EEAD4` |
+| Control border | `#6E837E` | `#78908B` |
+
+Use semantic Tailwind CSS variables and shadcn/ui primitives. System follows OS settings. Explicit Light and Dark selections persist locally and take precedence. Keep text at least 16 CSS pixels for body copy. Provide 44-pixel touch targets, 48 on coarse pointers. Honor reduced motion.
+
+## Accessibility
+
+Target WCAG 2.2 AA. Support a keyboard-only alternative to scanning and dragging, including pasting invitation codes. Use visible labels, unclipped focus outlines and contextual live regions. Keep error recovery beside the affected control. Do not announce each countdown tick or progress increment.
+
+Check both themes at 320 CSS pixels, 200% text enlargement and 400% zoom. Measure text and control contrast, then check keyboard navigation, reduced motion and screen-reader behavior on the rendered application.
+
+## Code
+
+The connected view puts the composer before the most recent messages. Show pending sends as unconfirmed and use a visible Retry control. Render peer input in a wrapping plain-text block. Keep status announcements brief and independent of clipboard contents.
+
+Use TypeScript for browser and protocol code. Prefer named arrow functions, small modules and explicit boundaries between UI, transport and persistence. Omit semicolons unless required to avoid parsing ambiguity. Render peer strings as text and validate message shapes before updating UI.
+
+The browser uses locally bundled Inter, Lucide icons, Tailwind and semantic tokens in `src/style.css`. The local shadcn-style Button uses Radix Slot and class variants. Use native controls and dialogs with accessible names. Keep focus visible and status updates in the persistent live region.
+
+The desktop invitation puts the QR and timer beside code and link actions. The panel stacks on narrow screens. Keep the pairing number in two groups of four, visually distinct from the two groups of three used for verification. Count down visually and announce one warning per expiry window.
+
+Run `pnpm lint` for JavaScript and TypeScript, `pnpm typecheck` for strict TypeScript and `pnpm format:check` for Prettier. Use `pnpm format` to apply the shared formatting rules, then review the diff. Prettier uses single quotes, a 100-column target and LF endings.

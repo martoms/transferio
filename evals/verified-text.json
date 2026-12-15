@@ -1,0 +1,146 @@
+[
+  {
+    "id": "PAIR-001",
+    "capability": "device-pairing",
+    "scenario": "Join from a phone",
+    "check": "Pair with an iPhone while the PC camera is unavailable. Check both screens."
+  },
+  {
+    "id": "PAIR-002",
+    "capability": "device-pairing",
+    "scenario": "Join without a camera",
+    "check": "Exercise link and pasted code separately. Check for identical verification gates and no link key or readable connection descriptions in signaling."
+  },
+  {
+    "id": "PAIR-006",
+    "capability": "device-pairing",
+    "scenario": "Excessive claims",
+    "check": "Exhaust the per-source claim budget with misses. Check the next valid lookup is throttled while an approved pair can still send."
+  },
+  {
+    "id": "PAIR-003",
+    "capability": "device-pairing",
+    "scenario": "Expired, revoked or claimed invitation",
+    "check": "Race two guests. Attempt replay after expiration and rejection."
+  },
+  {
+    "id": "PAIR-004",
+    "capability": "device-pairing",
+    "scenario": "Only one participant confirms",
+    "check": "Send before the second confirmation. Neither transcript may change."
+  },
+  {
+    "id": "PAIR-005",
+    "capability": "device-pairing",
+    "scenario": "Codes differ",
+    "check": "Reject a mismatch and verify that the invitation cannot be reused."
+  },
+  {
+    "id": "NET-001",
+    "capability": "device-pairing",
+    "scenario": "Internet goes away",
+    "check": "Unplug the router WAN after pairing. Exchange synthetic text on Wi-Fi with mobile data off."
+  },
+  {
+    "id": "NET-002",
+    "capability": "device-pairing",
+    "scenario": "Direct connection fails",
+    "check": "Test an isolated guest network. Inspect the retry action and absence of relay traffic."
+  },
+  {
+    "id": "NET-003",
+    "capability": "device-pairing",
+    "scenario": "Original tabs reconnect",
+    "check": "Restore connectivity after a long interruption without replacing either tab."
+  },
+  {
+    "id": "NET-004",
+    "capability": "device-pairing",
+    "scenario": "Trust ends",
+    "check": "Repeat with explicit disconnect, reload, tab closure and a new pairing. In every case the former proof must fail and fresh verification must be required."
+  },
+  {
+    "id": "TEXT-001",
+    "capability": "text-transfer",
+    "scenario": "Multiline message",
+    "check": "Compare original and received strings byte for byte, including indentation and emoji."
+  },
+  {
+    "id": "TEXT-002",
+    "capability": "text-transfer",
+    "scenario": "Markup is data",
+    "check": "Send literal HTML. Check the DOM for plain text and no external requests."
+  },
+  {
+    "id": "TEXT-003",
+    "capability": "text-transfer",
+    "scenario": "Delivery acknowledgement",
+    "check": "Interrupt acknowledgement, retry and count receiver entries."
+  },
+  {
+    "id": "TEXT-008",
+    "capability": "text-transfer",
+    "scenario": "Retry after removal",
+    "check": "Drop the first receipt, remove or clear, then resend the ID. Expect another receipt, no restored text and an empty ID set after disconnect."
+  },
+  {
+    "id": "TEXT-004",
+    "capability": "text-transfer",
+    "scenario": "Copy succeeds",
+    "check": "Check the copied value only after a user click."
+  },
+  {
+    "id": "TEXT-005",
+    "capability": "text-transfer",
+    "scenario": "Copy unavailable",
+    "check": "Deny clipboard writes. Check for manual copy instructions, selectable original text and no success announcement."
+  },
+  {
+    "id": "TEXT-006",
+    "capability": "text-transfer",
+    "scenario": "Disconnect with items remaining",
+    "check": "Copy a delivered item after disconnect."
+  },
+  {
+    "id": "TEXT-007",
+    "capability": "text-transfer",
+    "scenario": "Discard received items",
+    "check": "Try clearing and starting another pairing separately. Each must warn, preserve items on cancellation and discard them only on confirmation."
+  },
+  {
+    "id": "PRIV-001",
+    "capability": "text-transfer",
+    "scenario": "Reload",
+    "check": "Use a synthetic marker, inspect signaling requests and storage, then reload."
+  },
+  {
+    "id": "A11Y-001",
+    "capability": "accessibility",
+    "scenario": "Keyboard-only pairing",
+    "check": "Complete the journey with Tab, Shift+Tab, Space and Enter."
+  },
+  {
+    "id": "A11Y-002",
+    "capability": "accessibility",
+    "scenario": "Pairing takes longer",
+    "check": "At 30 seconds left check one warning. Add two minutes ten times, preserving all three entry paths. Reject extensions after claim, expiry or the tenth extension."
+  },
+  {
+    "id": "A11Y-003",
+    "capability": "accessibility",
+    "scenario": "Status changes",
+    "check": "Check VoiceOver and Narrator with reduced motion. Focus must stay put."
+  },
+  {
+    "id": "A11Y-004",
+    "capability": "accessibility",
+    "scenario": "OS appearance changes",
+    "check": "Change system preference under all three theme choices."
+  },
+  {
+    "id": "A11Y-005",
+    "capability": "accessibility",
+    "scenario": "Narrow screen or zoom",
+    "check": "Check long messages at 320 CSS pixels and 400% desktop zoom."
+  }
+]

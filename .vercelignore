@@ -1,0 +1,11 @@
+.env*
+.git/
+.codex/
+AGENTS.md
+.agents/
+graphify-out/
+.hallmark/
+test-results/
+playwright-report/
+coverage/
+.codex-attachments/

@@ -1,0 +1,86 @@
+import { expect, test, vi } from 'vitest'
+import { handshake } from '../../src/pairing/handshake'
+import { fresh } from '../../src/pairing/crypto'
+
+const fixture = (resume?: string, guestKey = resume) => {
+  const hostOut: string[] = []
+  const guestOut: string[] = []
+  const events = () => ({
+    verify: vi.fn(),
+    waiting: vi.fn(),
+    connected: vi.fn(),
+    ended: vi.fn(),
+    receive: vi.fn(),
+  })
+  const a = events(),
+    b = events()
+  const host = handshake('host', 'shared', (raw) => hostOut.push(raw), a, resume)
+  const guest = handshake('guest', 'shared', (raw) => guestOut.push(raw), b, guestKey)
+  const exchange = async () => {
+    await host.start()
+    await guest.start()
+    for (let i = 0; i < 2; i++) {
+      await guest.receive(hostOut.shift())
+      await host.receive(guestOut.shift())
+    }
+  }
+  return { host, guest, exchange, hostOut, guestOut, a, b }
+}
+
+test.each(['host', 'guest'])(
+  'PAIR-004 | reject both directions after only %s confirms',
+  async (first) => {
+    const { host, guest, hostOut, guestOut, a, b, exchange } = fixture()
+    await exchange()
+    expect(a.verify).toHaveBeenCalledTimes(1)
+    expect(a.verify.mock.calls[0][0] === b.verify.mock.calls[0][0]).toBe(true)
+    const approveHost = async () => {
+      await host.approve()
+      await guest.receive(hostOut.shift())
+    }
+    const approveGuest = async () => {
+      await guest.approve()
+      await host.receive(guestOut.shift())
+    }
+    await (first === 'host' ? approveHost : approveGuest)()
+    const packet = { v: 1, type: 'text', id: crypto.randomUUID(), text: 'fixture' }
+    for (const side of [host, guest]) {
+      expect(side.write(packet)).toBe(false)
+      await side.receive(JSON.stringify(packet))
+    }
+    for (const events of [a, b]) {
+      expect(events.receive).not.toHaveBeenCalled()
+      expect(events.connected).not.toHaveBeenCalled()
+    }
+    await (first === 'host' ? approveGuest : approveHost)()
+    expect(a.connected.mock.calls).toHaveLength(0)
+    expect(b.connected.mock.calls).toHaveLength(0)
+    await host.receive(guestOut.shift())
+    await guest.receive(hostOut.shift())
+    expect(a.connected).toHaveBeenCalledTimes(1)
+    expect(a.connected.mock.calls[0][0] === b.connected.mock.calls[0][0]).toBe(true)
+    expect(host.write(packet)).toBe(true)
+    await guest.receive(hostOut.shift())
+    expect(b.receive).toHaveBeenCalledWith(packet)
+  }
+)
+
+test('NET-003, NET-004 | fresh proof only, no replacement tab or replay', async () => {
+  const key = fresh()
+  const initial = fixture(key)
+  await initial.exchange()
+  const old = initial.guestOut.shift()
+  await initial.host.receive(old)
+  await initial.guest.receive(initial.hostOut.shift())
+  expect(initial.a.connected).toHaveBeenCalledTimes(1)
+  expect(initial.b.connected).toHaveBeenCalledTimes(1)
+  expect(initial.a.verify).not.toHaveBeenCalled()
+  const replay = fixture(key)
+  await replay.exchange()
+  await expect(replay.host.receive(old)).rejects.toThrow()
+  expect(replay.a.connected).not.toHaveBeenCalled()
+  const stranger = fixture(key, fresh())
+  await stranger.exchange()
+  await expect(stranger.host.receive(stranger.guestOut.shift())).rejects.toThrow()
+  expect(stranger.a.connected).not.toHaveBeenCalled()
+})
