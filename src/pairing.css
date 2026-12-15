@@ -57,6 +57,11 @@
   width: 1rem;
   height: 1rem;
 }
+.timer [role='timer'] {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
 .timer .button {
   color: var(--accent);
   font-size: 0.875rem;

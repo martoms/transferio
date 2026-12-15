@@ -4,7 +4,7 @@ import { history } from './text/history'
 import { approve, disconnect, files, useSession } from './pairing/session'
 import { Button } from './ui/Button'
 import { Workspace } from './ui/Workspace'
-import { Invite, Retry } from './ui/Invitation'
+import { Invite } from './ui/Invitation'
 import './pairing.css'
 
 export const App = () => {
@@ -16,13 +16,8 @@ export const App = () => {
     <Workspace status={status} noticeId={noticeId}>
       {phase === 'ready' || phase === 'recovering' || hasItems || received || sent ? (
         <Conversation />
-      ) : phase === 'inviting' && invitation ? (
-        <Invite invitation={invitation} />
-      ) : phase === 'error' || phase === 'ended' ? (
-        <>
-          <h1>{phase === 'error' ? 'Unable to pair' : 'Connection ended'}</h1>
-          <Retry />
-        </>
+      ) : phase === 'inviting' || phase === 'error' || phase === 'ended' ? (
+        <Invite invitation={invitation} failed={phase === 'error'} />
       ) : phase === 'verify' ? (
         <>
           <h1>Do the digits match?</h1>
@@ -31,7 +26,12 @@ export const App = () => {
             <span className="code" role="group" aria-label="Verification digits">
               {digits}
             </span>
-            <Button disabled={approved} onClick={approve}>
+            <Button
+              aria-disabled={approved}
+              onClick={() => {
+                if (!approved) approve()
+              }}
+            >
               <Check aria-hidden="true" />
               {approved ? 'Confirmed' : 'Codes match'}
             </Button>
