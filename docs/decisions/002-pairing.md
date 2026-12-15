@@ -21,4 +21,6 @@ Text and receipts travel directly. A receipt means acceptance by the other tab, 
 
 ## Verification limits
 
+Both tabs contribute random values with their approvals. They derive a recovery key and exchange a role-bound HMAC over the fresh transcript before enabling content. A guest must reject any change to the requested join mode. Navigation to a new fragment clears it from the current address immediately and asks before replacing the pairing.
+
 Use synthetic text. Check Windows and a physical iPhone on a private network over HTTPS. Verify loss of internet on an established LAN path, isolated guest networks, Safari suspension, VoiceOver, Narrator and clipboard denial. No TURN fallback. A working LAN path can survive a WAN outage, while new setup or recovery may require internet. A local automated test cannot establish device support or guarantee a secure deployment.

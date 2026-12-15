@@ -13,7 +13,8 @@ export default defineConfig({
   // Even test invitations must stay out of artifacts.
   use: { baseURL: 'http://127.0.0.1:4178', trace: 'off', screenshot: 'off', video: 'off' },
   webServer: {
-    command: 'pnpm exec vite --host 0.0.0.0 --port 4178 --strictPort',
+    command:
+      'pnpm exec vite --host 0.0.0.0 --port 4178 --strictPort --mode acceptance --bypass-lock',
     port: 4178,
     reuseExistingServer: false,
   },

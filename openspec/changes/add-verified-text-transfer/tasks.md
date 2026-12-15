@@ -11,9 +11,9 @@
 
 ## 3. Verified pairing
 
-- [ ] 3.1 Implement single-use QR, link and short-code admission with expiry, extension and rate limits
-- [ ] 3.2 Establish a direct WebRTC connection and require matching codes and both approvals
-- [ ] 3.3 Restore only the original pair after interruption and invalidate trust on disconnect
+- [x] 3.1 Implement single-use QR, link and short-code admission with expiry, extension and rate limits
+- [x] 3.2 Establish a direct WebRTC connection and require matching codes and both approvals
+- [x] 3.3 Restore only the original pair after interruption and invalidate trust on disconnect
 - [ ] 3.4 Test races, expiry, rejection, replay, network failure and absence of payloads in signaling
 
 ## 4. Plain text

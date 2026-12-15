@@ -22,7 +22,7 @@ Start with the narrowest relevant command. Run `pnpm check` before submitting a 
 | `pnpm test:regression` | Previously reproduced failures in the evidence checker and graph updater |
 | `pnpm build` | Production client bundle |
 
-Use `pnpm dev` for a local Vite server bound to all interfaces. Use only a trusted network. Browser tests require `pnpm exec playwright install chromium --only-shell`. Run `pnpm test:browser workspace` for theme, keyboard and layout checks. The transfer acceptance test starts with a missing QR and becomes a required check when delivery is wired. Keep browser tests serial, using synthetic data and no traces or media artifacts.
+Use `pnpm dev` for a local Vite server bound to all interfaces. Pair on localhost in two isolated browser contexts. Other devices need a trusted HTTPS origin. Use only a private network. Browser tests require `pnpm exec playwright install chromium --only-shell`. Run `pnpm test:browser workspace fragment pairing` for the shell and pairing checks. The transfer acceptance test becomes required when delivery is wired. Keep browser tests serial, using synthetic data and no traces or media artifacts.
 
 Use `pnpm test` to run all three Vitest suites. For one file, run `pnpm exec vitest run tests/regression/graphify.test.mjs`. The graph tests use temporary Git repositories and a stand-in for Graphify. CI needs neither Graphify nor a Codex account.
 

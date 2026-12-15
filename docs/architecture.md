@@ -12,14 +12,16 @@ The workspace runs ESLint, Prettier and three Vitest suites through [the same or
 
 Vite builds the root `index.html`. The React entry point is `src/main.tsx`. The shared workspace renders help, a live status region and theme controls. Only the theme preference belongs in local storage. The Vite configuration disables automatic environment file loading. Run `pnpm dev` for development and `pnpm build` for the static client.
 
-## Planned connection
+## Verified connection
 
-The Vite client and Node functions will deploy together on Vercel. The client owns the interface, peer connection, consent and session history. Signaling exchanges short-lived setup messages through Redis. A successful introduction must never authorize content on its own.
+The Vite client owns pairing and consent. The Node endpoint at `api/signal.ts` is designed for Vercel. In development, Vite serves the same handler using an isolated in-memory store. The production endpoint requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from the hosting secret store and fails closed without them. Redis compare-and-set and rate counters use atomic scripts in `server/store.ts`. The endpoint trusts Vercel's client IP header in production. Do not expose it behind an untrusted forwarding proxy.
+
+`src/pairing/session.ts` manages one active pair per tab. Setup and recovery use POST-only, non-cached signaling. The client sends a digest of the short code, per-role temporary authorization, public keys and encrypted SDP. The service never gets the fragment key or recovery secret. The current WebRTC configuration uses host candidates only. Start on a shared private network. There is no TURN relay or external STUN service.
 
 1. A host issues a single-use invitation. A guest claims it once.
 2. Exchange connection information and compare the separate authentication string on both devices.
-3. Unlock an ordered, encrypted data channel only after mutual approval.
-4. Acknowledge messages in the receiving tab. Keep the transcript in memory.
+3. Exchange approval contributions and verify mutual possession of the derived key before unlocking the ordered data channel.
+4. Keep content and receipts on the direct channel.
 5. Recover only when both tabs prove possession of the approved session. Re-pair after a reload.
 
 See the [design](../openspec/changes/add-verified-text-transfer/design.md), [pairing decision](decisions/001-direct-transfer.md) and [threat model](decisions/002-pairing.md).
