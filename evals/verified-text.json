@@ -9,7 +9,13 @@
     "id": "PAIR-002",
     "capability": "device-pairing",
     "scenario": "Join without a camera",
-    "check": "Exercise the copyable link and pasted code separately."
+    "check": "Exercise link and pasted code separately. Check for identical verification gates and no link key or readable connection descriptions in signaling."
+  },
+  {
+    "id": "PAIR-006",
+    "capability": "device-pairing",
+    "scenario": "Excessive claims",
+    "check": "Exhaust the per-source claim budget with misses. Check the next valid lookup is throttled while an approved pair can still send."
   },
   {
     "id": "PAIR-003",
@@ -72,6 +78,12 @@
     "check": "Interrupt acknowledgement, retry and count receiver entries."
   },
   {
+    "id": "TEXT-008",
+    "capability": "text-transfer",
+    "scenario": "Retry after removal",
+    "check": "Drop the first receipt, remove or clear, then resend the ID. Expect another receipt, no restored text and an empty ID set after disconnect."
+  },
+  {
     "id": "TEXT-004",
     "capability": "text-transfer",
     "scenario": "Copy succeeds",
@@ -111,7 +123,7 @@
     "id": "A11Y-002",
     "capability": "accessibility",
     "scenario": "Pairing takes longer",
-    "check": "Extend a pending invitation ten times without changing the live connection."
+    "check": "At 30 seconds left check one warning. Add two minutes ten times, preserving all three entry paths. Reject extensions after claim, expiry or the tenth extension."
   },
   {
     "id": "A11Y-003",

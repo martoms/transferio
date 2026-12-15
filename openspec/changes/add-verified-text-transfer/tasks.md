@@ -1,12 +1,12 @@
 ## 1. Review and evidence
 
 - [ ] 1.1 Review the three capability specs with the maintainer before implementing the change
-- [ ] 1.2 Record a failing acceptance case for one scan, two confirmations and a copied message
-- [ ] 1.3 Document the pairing threat model and browser limits
+- [x] 1.2 Record a failing acceptance case for one scan, two confirmations and a copied message
+- [x] 1.3 Document the pairing threat model and browser limits
 
 ## 2. Accessible workspace
 
-- [ ] 2.1 Create the responsive, keyboard-accessible shell and theme selector
+- [x] 2.1 Create the responsive, keyboard-accessible shell and theme selector
 - [ ] 2.2 Test visible focus, contrast, screen-reader announcements and reflow in both themes
 
 ## 3. Verified pairing

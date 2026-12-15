@@ -9,7 +9,8 @@ Transferio SHALL target WCAG 2.2 AA for the full pairing and text flow, with vis
 
 #### Scenario: Pairing takes longer
 - **WHEN** an unused invitation approaches expiry
-- **THEN** provide at least 20 seconds of warning and a one-action extension at least ten times without announcing every countdown tick
+- **THEN** warn at 30 seconds remaining, giving at least 20 seconds to act without announcing every countdown tick
+- **AND** allow ten one-action extensions of two minutes each with the same QR, link and code, only while unclaimed and unexpired
 
 #### Scenario: Status changes
 - **WHEN** pairing, copying or connection recovery changes state

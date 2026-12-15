@@ -38,9 +38,17 @@ jobs:
         run: pnpm lint
       - name: Check formatting with Prettier
         run: pnpm format:check
+      - name: Check TypeScript
+        run: pnpm typecheck
       - name: Run unit tests
         run: pnpm test:unit
       - name: Run integration tests
         run: pnpm test:integration
       - name: Run regression tests
         run: pnpm test:regression
+      - name: Build the client
+        run: pnpm build
+      - name: Install headless Chromium
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - name: Check workspace in Chromium
+        run: pnpm test:browser workspace

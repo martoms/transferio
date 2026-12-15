@@ -32,6 +32,8 @@ Give the reviewer a change name and a specific diff. Request findings with file 
 
 ## Review evidence
 
+Browser scenarios use Playwright with one worker. Start with `pnpm test:browser workspace` for the shell. Keep recording disabled and use a synthetic clipboard. Record only outcomes in review evidence. Check real devices separately.
+
 Read the relevant specifications and the actual source. Start from an observable scenario and show the failing behavior before writing a fix. Review tests for missing cases, especially privacy, peer identity, browser limitations and recovery. Include the change name, evidence, unverified conditions and remaining risks in the PR.
 
 Validation checks document structure. It cannot demonstrate that the browser behaved correctly. Mark tasks complete only with evidence and archive only completed behavior. Keep model configuration, personal instructions, prompts containing private information and live session data out of commits.
