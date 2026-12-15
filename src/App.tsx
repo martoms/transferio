@@ -1,4 +1,6 @@
-import { Check, Unplug, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
+import { Conversation } from './text/Conversation'
+import { history } from './text/history'
 import { approve, disconnect, useSession } from './pairing/session'
 import { Button } from './ui/Button'
 import { Workspace } from './ui/Workspace'
@@ -6,10 +8,13 @@ import { Invite, Retry } from './ui/Invitation'
 import './pairing.css'
 
 export const App = () => {
-  const { phase, status, invitation, digits, approved } = useSession()
+  const { phase, status, invitation, digits, approved, noticeId } = useSession()
+  const hasItems = history.useHistory((s) => Boolean(s.items.length || s.draft))
   return (
-    <Workspace status={status}>
-      {phase === 'inviting' && invitation ? (
+    <Workspace status={status} noticeId={noticeId}>
+      {phase === 'ready' || phase === 'recovering' || hasItems ? (
+        <Conversation />
+      ) : phase === 'inviting' && invitation ? (
         <Invite invitation={invitation} />
       ) : phase === 'error' || phase === 'ended' ? (
         <>
@@ -37,17 +42,9 @@ export const App = () => {
             </Button>
           </section>
         </>
-      ) : phase === 'ready' ? (
-        <>
-          <h1>Devices connected</h1>
-          <Button variant="outline" onClick={() => disconnect()}>
-            <Unplug aria-hidden="true" />
-            Disconnect
-          </Button>
-        </>
       ) : (
         <>
-          <h1>{phase === 'recovering' ? 'Reconnecting…' : 'Connect your devices'}</h1>
+          <h1>Connect your devices</h1>
           {phase !== 'loading' && (
             <Button variant="outline" onClick={() => disconnect()}>
               Cancel

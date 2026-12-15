@@ -17,7 +17,6 @@
   --error: #a32f2f;
   --qr-bg: #fff;
   --qr-ink: #10211f;
-  --shadow: 0 8px 32px #0d383007, 0 2px 4px #0d383006;
   --veil: #10211f80;
   --font-body: 'Inter Variable', system-ui, sans-serif;
   color-scheme: light;
@@ -183,6 +182,7 @@ main {
 }
 h1,
 h2 {
+  text-wrap: balance;
   color: var(--ink);
   min-width: 0;
   overflow-wrap: break-word;

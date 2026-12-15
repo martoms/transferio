@@ -32,7 +32,7 @@ Give the reviewer a change name and a specific diff. Request findings with file 
 
 ## Review evidence
 
-Browser scenarios use Playwright with one worker. Start with `pnpm test:browser workspace` for the shell. Keep recording disabled and use a synthetic clipboard. Record only outcomes in review evidence. Check real devices separately.
+Browser scenarios use Playwright with one worker. Start with `pnpm test:browser workspace.spec.ts` for the shell or `pnpm test:browser transfer.spec.ts` for the QR journey. Keep recording disabled and use a synthetic clipboard. Record only outcomes in [review evidence](../evals/verified-text-results.md). Check real devices separately.
 
 Read the relevant specifications and the actual source. Start from an observable scenario and show the failing behavior before writing a fix. Review tests for missing cases, especially privacy, peer identity, browser limitations and recovery. Include the change name, evidence, unverified conditions and remaining risks in the PR.
 

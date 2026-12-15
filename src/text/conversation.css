@@ -1,0 +1,70 @@
+.conversation {
+  text-align: left;
+  max-width: 44rem;
+  margin: auto;
+}
+.conversation h1 {
+  font-size: 1.875rem;
+  margin: 0;
+}
+.composer {
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+}
+.composer textarea {
+  display: block;
+  resize: vertical;
+  margin: 0.75rem 0;
+  max-height: 50vh;
+  min-height: 6rem;
+}
+.composer p,
+.lifetime,
+.transcript span {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.lifetime {
+  margin-top: 1.5rem;
+  text-align: center;
+}
+.transcript ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.transcript > p {
+  padding: 2rem 0;
+}
+.transcript li {
+  border-bottom: 1px solid var(--rule);
+  padding: 1rem 0;
+}
+.transcript strong {
+  color: var(--strong);
+  font-weight: 600;
+}
+.transcript pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0.75rem 0;
+  max-height: 45vh;
+  overflow: auto;
+  user-select: text;
+  unicode-bidi: plaintext;
+}
+.message-actions {
+  gap: 0.5rem;
+}
+@media (max-width: 40rem) {
+  .composer {
+    padding: 1rem;
+  }
+  .composer .button {
+    flex: auto;
+  }
+  .conversation h1 {
+    font-size: 1.5rem;
+  }
+}

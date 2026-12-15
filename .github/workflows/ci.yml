@@ -50,5 +50,5 @@ jobs:
         run: pnpm build
       - name: Install headless Chromium
         run: pnpm exec playwright install --with-deps chromium --only-shell
-      - name: Check workspace and pairing in Chromium
-        run: pnpm test:browser workspace fragment pairing
+      - name: Check workspace, pairing and transfer in Chromium
+        run: pnpm test:browser

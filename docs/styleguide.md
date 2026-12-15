@@ -22,6 +22,8 @@ Check both themes at 320 CSS pixels, 200% text enlargement and 400% zoom. Measur
 
 ## Code
 
+The connected view puts the composer before the most recent messages. Show pending sends as unconfirmed and use a visible Retry control. Render peer input in a wrapping plain-text block. Keep status announcements brief and independent of clipboard contents.
+
 Use TypeScript for browser and protocol code. Prefer named arrow functions, small modules and explicit boundaries between UI, transport and persistence. Omit semicolons unless required to avoid parsing ambiguity. Render peer strings as text and validate message shapes before updating UI.
 
 The browser uses locally bundled Inter, Lucide icons, Tailwind and semantic tokens in `src/style.css`. The local shadcn-style Button uses Radix Slot and class variants. Use native controls and dialogs with accessible names. Keep focus visible and status updates in the persistent live region.
