@@ -4,7 +4,7 @@
 
 The pnpm workspace owns the pinned OpenSpec CLI and shared verification commands. Proposed behavior lives under `openspec/changes`. Accepted capability specifications live under `openspec/specs`. An empty accepted directory means the first change is still in progress.
 
-Contributor tooling lives in `tools`. The `check-evidence.mjs` CLI reads OpenSpec and `evals/verified-text.json`. The validator in `evidence.mjs` compares scenario names and checks for missing, stale or duplicate entries. An optional local graph updater handles Git and Codex events.
+Contributor tooling lives in `tools`. The `check-evidence.mjs` CLI checks OpenSpec against `evals/verified-text.json` and `evals/files.json` in turn. The validator in `evidence.mjs` compares scenario names and checks for missing, stale or duplicate entries. An optional local graph updater handles Git and Codex events.
 
 The workspace runs ESLint, Prettier and three Vitest suites through [the same ordered checks](../CONTRIBUTING.md#run-checks) locally and in CI. Tests use synthetic inputs and temporary repositories. These tools run independently of the browser data flow.
 
@@ -31,6 +31,14 @@ See the [design](../openspec/changes/add-verified-text-transfer/design.md), [pai
 `src/text/history.ts` holds the draft, transcript and received ID set in this tab. The direct channel accepts versioned text and receipt records only after verification. Send or Ctrl+Enter emits one record. Each message is limited to 60,000 characters and 60 KiB including JSON encoding to stay within a conservative data-channel frame size. Keep a rejected draft editable. Retry uses the original ID. A receipt confirms acceptance by a tab, never a clipboard write.
 
 Local removal and clearing erase the text but leave receipt IDs until disconnect. Replacing a session asks before discarding local items or a draft. Disconnect leaves completed items available. Page teardown drops all application state except theme preference. Clipboard writes are gesture-only and fall back to selectable text.
+
+## File protocol
+
+The [file change](../openspec/changes/add-resumable-files/design.md) adds an in-memory transfer engine under `src/files`. The caller must connect it only after mutual verification and suspend it before replacing a channel. A peer that never advertises support can still exchange text.
+
+- `transfer.ts` dispatches validated records by direction. `outbox.ts` keeps local selections separate from the sending queue. Only the active offer exposes a name and size to the peer. Each request reads one 32 KiB slice, encoded as base64 within a bounded JSON record. No file bytes enter the server API.
+- `inbox.ts` accepts one offer at a time, checking the entire size against 100 MiB and 100 retained downloads. The first over-limit offer waits for local removal. Only the exact next slice advances the offset. A receipt confirms assembly in the tab.
+- A recovered peer repeats the outstanding offer. A repeated completed ID gets a receipt even after removal. Ending trust invalidates outstanding reads, drops partial files, selections and IDs, and retains finished items. Reset also drops the finished items. The limits apply to file payloads, not total browser memory.
 
 ## Boundaries
 
