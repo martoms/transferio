@@ -129,9 +129,7 @@ textarea {
   line-height: 1.4;
   padding: 0.7rem 1.125rem;
   cursor: pointer;
-  transition:
-    background-color 0.14s,
-    color 0.14s;
+  /* Switch foreground and background together with the canvas. */
 }
 .button svg,
 footer svg {
@@ -306,9 +304,6 @@ li + li {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .button {
-    transition: none;
-  }
   .button:active {
     transform: none;
   }

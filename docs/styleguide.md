@@ -14,6 +14,8 @@ A quiet, practical workspace with generous spacing, flat neutral surfaces and a 
 
 Use semantic Tailwind CSS variables and shadcn/ui primitives. System follows OS settings. Explicit Light and Dark selections persist locally and take precedence. Keep text at least 16 CSS pixels for body copy. Provide 44-pixel touch targets, 48 on coarse pointers. Honor reduced motion.
 
+Switch button text and backgrounds with the canvas in a single paint. A color fade between light and dark can pass through unreadable intermediate shades.
+
 ## Accessibility
 
 Target WCAG 2.2 AA. Support a keyboard-only alternative to scanning and dragging, including pasting invitation codes. Use visible labels, unclipped focus outlines and contextual live regions. Keep error recovery beside the affected control. Do not announce each countdown tick or progress increment.
