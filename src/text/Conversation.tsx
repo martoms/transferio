@@ -1,6 +1,8 @@
 import { Copy, RefreshCw, SendHorizontal, Trash2, Unplug } from 'lucide-react'
 import { useState } from 'react'
-import { announce, begin, disconnect, useSession, write } from '../pairing/session'
+import { announce, begin, disconnect, files, useSession, write } from '../pairing/session'
+import { ChooseFiles } from '../files/Picker'
+import { FilePanel } from '../files/Panel'
 import { Button } from '../ui/Button'
 import { history } from './history'
 import './conversation.css'
@@ -51,7 +53,10 @@ const Composer = () => {
         send()
       }}
     >
-      <label htmlFor="message">Message</label>
+      <div className="row">
+        <label htmlFor="message">Message</label>
+        <ChooseFiles />
+      </div>
       <textarea
         id="message"
         dir="auto"
@@ -84,6 +89,15 @@ export const Conversation = () => {
   const phase = useSession((s) => s.phase)
   const { items, draft } = history.useHistory()
   const ended = phase === 'ended' || phase === 'error'
+  const leave = () => {
+    const { staged, queue } = files.outbox.useOutbox.getState()
+    if (
+      (staged.length || queue.length || files.inbox.useInbox.getState().incoming) &&
+      !window.confirm('Disconnect and discard unfinished file transfers and selections?')
+    )
+      return
+    disconnect()
+  }
   const ready = phase === 'ready'
   const clear = () => {
     if (!window.confirm('Clear all messages in this tab? You can’t undo this.')) return
@@ -100,17 +114,18 @@ export const Conversation = () => {
             New pairing
           </Button>
         ) : (
-          <Button variant="outline" onClick={() => disconnect()}>
+          <Button variant="outline" onClick={leave}>
             <Unplug aria-hidden="true" />
             Disconnect
           </Button>
         )}
       </div>
       {(!ended || draft) && <Composer />}
+      <FilePanel />
       <section className="transcript" aria-labelledby="history">
         <div className="row">
           <h2 id="history" tabIndex={-1}>
-            Transfer history
+            Text history
           </h2>
           {items.length > 0 && (
             <Button variant="quiet" onClick={clear}>
@@ -171,7 +186,7 @@ export const Conversation = () => {
           </ol>
         )}
       </section>
-      <p className="lifetime">Copy anything you need before closing or reloading this tab.</p>
+      <p className="lifetime">Copy messages and save files before closing or reloading this tab.</p>
     </div>
   )
 }

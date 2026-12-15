@@ -1,6 +1,6 @@
 # Transferio
 
-Send plain text directly between a phone and a computer. Scan once, compare the digits and confirm on both screens. No accounts or PC camera.
+Send text and files directly between a phone and a computer. Scan once, compare the digits and confirm on both screens. No accounts or PC camera.
 
 ## Try it locally
 
@@ -8,7 +8,15 @@ With Node 24 and pnpm 10.28.2, run `pnpm install --frozen-lockfile`, then `pnpm 
 
 Development uses in-memory signaling. A phone needs a trusted HTTPS origin. The hosted endpoint requires private Redis settings described in the [architecture guide](docs/architecture.md). Initial pairing needs signaling. A shared private network works best. Networks that block direct traffic cannot use a relay. Release verification on a physical iPhone remains open.
 
-**Status** · The first change covers verified pairing and text sharing. See the [active proposal](openspec/changes/add-verified-text-transfer/proposal.md) for scope and [acceptance scenarios](openspec/changes/add-verified-text-transfer/specs). Resumable files and an offline Windows companion follow separately.
+## Share files
+
+Pair two current tabs, choose one or more files and review the selection. Only **Send files** sends them. Text and Ctrl+Enter work independently. A peer running the older text-only version needs to update and pair again to use files.
+
+Each file can be up to 50 MiB. The recipient can hold 100 MiB or 100 files in a tab. **Save file** requests a local download. **Remove from Transferio** frees space and lets a paused queue continue. Save anything you need before removing it, reloading, closing the tab or pairing again.
+
+Keep both tabs open during an interruption. An authenticated reconnect resumes from the last byte the receiver accepted. Disconnecting clears unfinished transfers. A browser may discard a background tab, especially on mobile.
+
+See the [pairing and text scenarios](openspec/changes/add-verified-text-transfer/specs) and [file scenarios](openspec/changes/add-resumable-files/specs/file-transfer/spec.md). The offline Windows companion is planned separately.
 
 ## Contribute
 

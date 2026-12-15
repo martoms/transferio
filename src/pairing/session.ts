@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { createFiles } from '../files/transfer'
 import { history } from '../text/history'
 import { handshake } from './handshake'
 import { connect } from './rtc'
@@ -25,6 +26,7 @@ export const useSession = create<State>(() => ({ phase: 'loading', status: '' })
 const set = useSession.setState
 export const announce = (status: string) =>
   set((s) => ({ status, noticeId: (s.noticeId ?? 0) + 1 }))
+export const files = createFiles(announce)
 type Transport = ReturnType<typeof handshake>
 type Pair = {
   role: Role
@@ -48,6 +50,7 @@ export const write = (data: unknown) => {
 }
 export const disconnect = (status = 'Disconnected.', phase: 'ended' | 'error' = 'ended') => {
   history.forget()
+  files.end()
   const old = pair
   pair = undefined
   if (old) {
@@ -64,6 +67,7 @@ export const disconnect = (status = 'Disconnected.', phase: 'ended' | 'error' = 
 
 const retry = (current: Pair) => {
   if (pair !== current || !current.recovery) return
+  files.suspend()
   current.stop.abort()
   current.stop = new AbortController()
   current.wire = undefined
@@ -197,10 +201,25 @@ const run = async (current: Pair, entry?: Entry) => {
               { phase: 'ready', status: recovery ? 'Reconnected.' : 'Both devices confirmed.' },
               true
             )
+            // A failed control write could strand a partial file. Renegotiate
+            // with the same peer and reconcile the active offer on both tabs.
+            files.connect((packet) => {
+              if (live() && !write(packet)) lost()
+            })
           }),
         ended: () => guard(() => disconnect('The other device ended the connection.')),
         receive: (packet) =>
           guard(() => {
+            if (
+              typeof packet === 'object' &&
+              packet &&
+              'type' in packet &&
+              typeof packet.type === 'string' &&
+              packet.type.startsWith('file')
+            ) {
+              void files.receive(packet)
+              return
+            }
             const update = history.receive(packet, write)
             if (update) announce(update)
           }),
@@ -231,19 +250,20 @@ const run = async (current: Pair, entry?: Entry) => {
 
 export const begin = (entry?: Entry, replacing = false) => {
   const { items, draft } = history.useHistory.getState()
+  const hasContent = items.length || draft || files.hasItems()
   if (
-    (items.length || draft) &&
-    !window.confirm('Start a new pairing and discard this tab’s messages and draft?')
+    hasContent &&
+    !window.confirm('Start a new pairing and discard this tab’s files, messages and draft?')
   )
     return
   if (
     replacing &&
-    !items.length &&
-    !draft &&
+    !hasContent &&
     !window.confirm('End the current pairing and join another device?')
   )
     return
   history.reset()
+  files.reset()
   disconnect()
   if (!window.isSecureContext || !crypto.subtle || !window.RTCPeerConnection) {
     disconnect('Use HTTPS or localhost in a browser that supports WebRTC.', 'error')

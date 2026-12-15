@@ -28,7 +28,7 @@ const fixture = (resume?: string, guestKey = resume) => {
 }
 
 test.each(['host', 'guest'])(
-  'PAIR-004 | reject both directions after only %s confirms',
+  'PAIR-004, FILE-002 | reject both directions after only %s confirms',
   async (first) => {
     const { host, guest, hostOut, guestOut, a, b, exchange } = fixture()
     await exchange()
@@ -47,6 +47,13 @@ test.each(['host', 'guest'])(
     for (const side of [host, guest]) {
       expect(side.write(packet)).toBe(false)
       await side.receive(JSON.stringify(packet))
+      for (const early of [
+        { v: 1, type: 'files-ready', active: null },
+        { v: 1, type: 'file-offer', id: crypto.randomUUID(), name: 'sample', size: 0 },
+      ]) {
+        expect(side.write(early)).toBe(false)
+        await side.receive(JSON.stringify(early))
+      }
     }
     for (const events of [a, b]) {
       expect(events.receive).not.toHaveBeenCalled()

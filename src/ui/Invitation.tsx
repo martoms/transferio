@@ -170,7 +170,7 @@ export const Invite = ({ invitation }: { invitation: Invitation }) => (
 
 export const Retry = () => (
   <div className="panel compact">
-    <Button onClick={() => begin()}>
+    <Button id="new-pairing" onClick={() => begin()}>
       <RotateCcw aria-hidden="true" />
       New invitation
     </Button>
