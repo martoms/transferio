@@ -6,9 +6,9 @@
 
 ## 2. Connected workspace
 
-- [ ] 2.1 Connect file handling only after approval, support staging, progress, saving and removal
-- [ ] 2.2 Verify both directions, download bytes, recovery and local discard in Chromium
-- [ ] 2.3 Review privacy, update guides and run the serial checks
+- [x] 2.1 Connect file handling only after approval, support staging, progress, saving and removal
+- [x] 2.2 Verify both directions, download bytes, recovery and local discard in Chromium
+- [x] 2.3 Review privacy, update guides and run the serial checks
 
 ## 3. Device verification
 

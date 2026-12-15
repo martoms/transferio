@@ -12,9 +12,16 @@ export default defineConfig(({ mode }) => ({
       name: 'local-signaling',
       configureServer(server) {
         const store = memoryStore()
-        server.middlewares.use('/api/signal', (req, res) =>
-          serve(req, res, store, req.socket.remoteAddress ?? 'local')
-        )
+        server.middlewares.use('/api/signal', (req, res) => {
+          const source = req.socket.remoteAddress ?? 'local'
+          // Keep the file suite on its own simulated client in local acceptance runs.
+          // The same admission limits apply to both groups.
+          const files =
+            mode === 'acceptance' &&
+            source === '127.0.0.1' &&
+            req.headers['x-transferio-suite'] === 'files'
+          return serve(req, res, store, files ? 'local-files' : source)
+        })
       },
     },
   ],

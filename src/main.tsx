@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './style.css'
 import { App } from './App'
-import { announce, begin, disconnect } from './pairing/session'
+import { announce, begin, disconnect, files } from './pairing/session'
 import { parseEntry } from './pairing/signal'
 import { history as messages } from './text/history'
 
@@ -29,6 +29,7 @@ window.addEventListener('hashchange', () => {
 })
 window.addEventListener('pagehide', () => {
   disconnect()
+  files.reset()
   messages.reset()
 })
 createRoot(document.getElementById('root')!).render(<App />)

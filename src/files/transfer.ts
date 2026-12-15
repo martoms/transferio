@@ -48,7 +48,10 @@ export const createFiles = (notify: Notify) => {
       case 'file-chunk':
         return inbox.chunk(id, packet.offset, packet.data)
       case 'file-stop':
-        if (incoming()?.id === id) inbox.stop()
+        if (incoming()?.id === id) {
+          inbox.stop()
+          notify('The other device stopped sending this file.')
+        }
         return
     }
     if (id !== outbox.active()?.id) return

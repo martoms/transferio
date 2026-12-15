@@ -34,11 +34,13 @@ Local removal and clearing erase the text but leave receipt IDs until disconnect
 
 ## File protocol
 
-The [file change](../openspec/changes/add-resumable-files/design.md) adds an in-memory transfer engine under `src/files`. The caller must connect it only after mutual verification and suspend it before replacing a channel. A peer that never advertises support can still exchange text.
+The [file change](../openspec/changes/add-resumable-files/design.md) adds an in-memory transfer engine under `src/files`. The session connects it only after mutual verification and suspends it before replacing a channel. A peer that never advertises support can still exchange text. A failed file write triggers authenticated recovery. The active ID in the new capability exchange lets the receiver drop an abandoned partial transfer even if the old channel lost a stop record.
 
 - `transfer.ts` dispatches validated records by direction. `outbox.ts` keeps local selections separate from the sending queue. Only the active offer exposes a name and size to the peer. Each request reads one 32 KiB slice, encoded as base64 within a bounded JSON record. No file bytes enter the server API.
 - `inbox.ts` accepts one offer at a time, checking the entire size against 100 MiB and 100 retained downloads. The first over-limit offer waits for local removal. Only the exact next slice advances the offset. A receipt confirms assembly in the tab.
 - A recovered peer repeats the outstanding offer. A repeated completed ID gets a receipt even after removal. Ending trust invalidates outstanding reads, drops partial files, selections and IDs, and retains finished items. Reset also drops the finished items. The limits apply to file payloads, not total browser memory.
+
+`Picker.tsx` clears the native selection after staging and separates Send files from text submission. `Panel.tsx` exposes completed files through download links backed by opaque binary Blobs. Each mounted download owns one object URL and revokes it on removal or teardown. Saving leaves the item in place. Replacing a pairing or ending unfinished transfers asks for confirmation. Remote termination cannot be canceled.
 
 ## Boundaries
 
