@@ -12,6 +12,16 @@ The browser checks cover Send, Ctrl+Enter, receipt state, clipboard writes on ex
 
 Keyboard regression checks first reproduced lost focus after Retry and Remove and an empty selection after clipboard denial. A live-region mutation check covers consecutive copies. Confirm actual announcements separately with Narrator and VoiceOver.
 
+## Follow-up review
+
+Independent review covered the three original capabilities, the file extension and the serial CI checks. See [browser defaults](../docs/decisions/003-browser-defaults.md) for the decisions to revisit. A later delegated review cannot establish that the original review happened before implementation.
+
+The supplied phone and desktop captures show matching digits and a text message received on the desktop. This is evidence of a live text transfer. It does not establish the phone model, scanning method, network outage behavior or file support.
+
+On Windows, Chromium reproduced focus loss when confirming first, requesting an extension and entering a different device’s code as the local invitation expired. The regression checks now preserve focus, including through the last permitted extension. A controlled clock verified the 30-second warning once per expiry window and unchanged code, link and QR. In both themes, the rendered invitation and file controls passed automated accessibility checks at 320 CSS pixels with 200% text.
+
+The combined Windows run passed `pnpm check` (34 scenario mappings, 19 unit, 15 integration and 11 regression tests plus a production build) and all 18 serial Chromium cases in `pnpm test:browser`. After expiry, the focused field retained the partial code and accepted the rest through verification.
+
 ## Still open
 
 Verify the hosted Redis path, HTTPS pairing on a physical iPhone and Windows PC, camera scan, clipboard behavior, real network isolation and WAN interruption, Safari backgrounding, screen readers and 400% zoom before release. Keep this change active pending those checks and maintainer review.

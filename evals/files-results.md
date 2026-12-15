@@ -13,6 +13,12 @@ See the [scenarios](../openspec/changes/add-resumable-files/specs/file-transfer/
 - Suppressing capability advertisement on one peer preserved bidirectional text and receipts. The other peer hid Choose files.
 - The workspace passed `pnpm check` on Windows with 19 unit, 15 integration and 11 regression tests. Independent reviews covered the scenario matrix, recovery after failed control writes, local Blob lifetimes and keyboard focus.
 
+## Keyboard and layout
+
+FILE-010 passed in Chromium. Keyboard input opened the chooser, sent a reviewed selection and downloaded the same bytes. The long name and controls fit at 320 CSS pixels with doubled text. Both themes passed the automated accessibility scan in the selection and download states. Live status and visible focus assertions passed. Actual speech output remains unverified.
+
+The first hosted run of FILE-010 reported a color contrast failure that the full local run missed. Holding button fades partway through the switch to Dark reproduced the same rule violation locally. Buttons now change color with the canvas. The file, invitation and workspace audits passed locally with the regression check in place.
+
 ## Open checks
 
 Use a trusted HTTPS endpoint and a real iPhone with a Windows browser. Compare saved bytes in both directions, test large files and browser memory pressure, suspend and resume Safari, interrupt internet access while the local network stays up, and exercise VoiceOver and Narrator. Browser automation cannot establish those results. Keep the change open until verified.

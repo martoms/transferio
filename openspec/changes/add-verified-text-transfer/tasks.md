@@ -1,6 +1,7 @@
 ## 1. Review and evidence
 
 - [ ] 1.1 Review the three capability specs with the maintainer before implementing the change
+  - A later delegated review of all three capabilities is recorded in [browser defaults](../../../docs/decisions/003-browser-defaults.md). The original timing and personal sign-off remain unverified.
 - [x] 1.2 Record a failing acceptance case for one scan, two confirmations and a copied message
 - [x] 1.3 Document the pairing threat model and browser limits
 
@@ -8,6 +9,7 @@
 
 - [x] 2.1 Create the responsive, keyboard-accessible shell and theme selector
 - [ ] 2.2 Test visible focus, contrast, screen-reader announcements and reflow in both themes
+  - See [browser evidence](../../../evals/verified-text-results.md). Manual screen-reader and browser zoom checks remain open.
 
 ## 3. Verified pairing
 
@@ -26,4 +28,6 @@
 
 - [x] 5.1 Run the focused automated checks and record their results
 - [ ] 5.2 Test a real phone and a Windows browser including interrupted internet access
-- [ ] 5.3 Review the diff independently, update contributor documentation and archive only completed behavior
+  - Phone-to-desktop text delivery was observed. Real internet interruption and iPhone Safari are still outstanding.
+- [x] 5.3 Review the diff independently, update contributor documentation and archive only completed behavior
+  - Independent review and contributor updates are complete. No change was archived because the release checks above remain open.

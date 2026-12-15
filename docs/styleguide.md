@@ -14,6 +14,8 @@ A quiet, practical workspace with generous spacing, flat neutral surfaces and a 
 
 Use semantic Tailwind CSS variables and shadcn/ui primitives. System follows OS settings. Explicit Light and Dark selections persist locally and take precedence. Keep text at least 16 CSS pixels for body copy. Provide 44-pixel touch targets, 48 on coarse pointers. Honor reduced motion.
 
+Switch button text and backgrounds with the canvas in a single paint. A color fade between light and dark can pass through unreadable intermediate shades.
+
 ## Accessibility
 
 Target WCAG 2.2 AA. Support a keyboard-only alternative to scanning and dragging, including pasting invitation codes. Use visible labels, unclipped focus outlines and contextual live regions. Keep error recovery beside the affected control. Do not announce each countdown tick or progress increment.
@@ -31,5 +33,7 @@ Use TypeScript for browser and protocol code. Prefer named arrow functions, smal
 The browser uses locally bundled Inter, Lucide icons, Tailwind and semantic tokens in `src/style.css`. The local shadcn-style Button uses Radix Slot and class variants. Use native controls and dialogs with accessible names. Keep focus visible and status updates in the persistent live region.
 
 The desktop invitation puts the QR and timer beside code and link actions. The panel stacks on narrow screens. Keep the pairing number in two groups of four, visually distinct from the two groups of three used for verification. Count down visually and announce one warning per expiry window.
+
+Keep the input for joining another device mounted when the local invitation expires. Preserve keyboard focus during extension requests and after the first confirmation. Communicate unavailability with `aria-disabled` and guard the action itself. Keep the extension limit visible when reached.
 
 Run `pnpm lint` for JavaScript and TypeScript, `pnpm typecheck` for strict TypeScript and `pnpm format:check` for Prettier. Use `pnpm format` to apply the shared formatting rules, then review the diff. Prettier uses single quotes, a 100-column target and LF endings.

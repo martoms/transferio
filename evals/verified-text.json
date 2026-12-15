@@ -129,7 +129,7 @@
     "id": "A11Y-003",
     "capability": "accessibility",
     "scenario": "Status changes",
-    "check": "Check VoiceOver and Narrator with reduced motion. Focus must stay put."
+    "check": "Exercise confirmation, pending extension and expiry while joining another device. Keep focus and partial entry. Count live updates and check VoiceOver and Narrator with reduced motion."
   },
   {
     "id": "A11Y-004",

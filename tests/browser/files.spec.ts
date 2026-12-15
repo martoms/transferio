@@ -1,11 +1,16 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { checkThemes } from './layout'
 
 const extraHTTPHeaders = { 'x-transferio-suite': 'files' }
 test.use({ extraHTTPHeaders })
 
 const pair = async (page: Page, browser: Browser, bothSupportFiles = true) => {
-  const guest = await browser.newPage({ viewport: { width: 375, height: 780 }, extraHTTPHeaders })
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 780 },
+    extraHTTPHeaders,
+  })
+  const guest = await context.newPage()
   await page.goto('/')
   await guest.goto('/')
   for (const tab of [page, guest])
@@ -46,7 +51,7 @@ test('FILE-002 | a text-only peer still exchanges messages and receipts', async 
     await expect(sender.getByText('Delivered', { exact: true })).toBeVisible()
   }
   await expect(guest.getByRole('button', { name: 'Choose files' })).toHaveCount(0)
-  await guest.close()
+  await guest.context().close()
 })
 
 const sample = (length: number) => ({
@@ -95,7 +100,7 @@ test('FILE-001 to FILE-003 | review locally and send in both directions', async 
   await page.reload()
   await expect(page.getByRole('img', { name: 'Invitation QR code' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Save file' })).toHaveCount(0)
-  await guest.close()
+  await guest.context().close()
 })
 
 test('FILE-007 | resume at a nonzero confirmed offset after closing a live channel', async ({
@@ -143,7 +148,7 @@ test('FILE-007 | resume at a nonzero confirmed offset after closing a live chann
   guest.once('dialog', (d) => d.accept())
   await guest.getByRole('button', { name: 'Remove from Transferio' }).press('Enter')
   await expect(guest.getByRole('button', { name: 'New invitation' })).toBeFocused()
-  await guest.close()
+  await guest.context().close()
 })
 
 test('FILE-009 | a failed stop write reconciles the queue on the new connection', async ({
@@ -177,7 +182,7 @@ test('FILE-009 | a failed stop write reconciles the queue on the new connection'
   await expect(guest.getByRole('link', { name: 'Save file' })).toBeVisible({ timeout: 45000 })
   await save(guest, file.buffer)
   await expect(page.getByText('Read failed')).toBeVisible()
-  await guest.close()
+  await guest.context().close()
 })
 
 test('FILE-005 | saving keeps a full tab paused, text still works and removal resumes it', async ({
@@ -207,5 +212,36 @@ test('FILE-005 | saving keeps a full tab paused, text still works and removal re
   await expect(guest.locator('.files a[download]')).toHaveCount(100)
   await save(guest, file.buffer)
   await expect(page.locator('.file-warning')).toHaveCount(0)
-  await guest.close()
+  await guest.context().close()
+})
+
+test('FILE-010 | review and save with keyboard and enlarged text in both themes', async ({
+  page,
+  browser,
+}) => {
+  const guest = await pair(page, browser)
+  const file = { ...sample(103), name: 'a'.repeat(180) + '.bin' }
+  const choose = page.getByRole('button', { name: 'Choose files' })
+  const opened = page.waitForEvent('filechooser')
+  await choose.press('Enter')
+  await (await opened).setFiles(file)
+  await expect(page.getByRole('status')).toContainText('Review')
+  await expect(page.locator('.staged bdi')).toHaveCount(1)
+  await checkThemes(page)
+  await page.getByRole('button', { name: 'Send files' }).press('Enter')
+  await expect(choose).toBeFocused()
+  await expect(choose).toHaveCSS('outline-style', 'solid')
+  const link = guest.getByRole('link', { name: 'Save file' })
+  await expect(link).toBeVisible()
+  await expect(guest.getByRole('status')).toContainText('File received')
+  await expect(page.getByRole('status')).toContainText('File delivered')
+  await checkThemes(guest)
+  const download = guest.waitForEvent('download')
+  await link.press('Enter')
+  await expect(link).toBeFocused()
+  await expect(link).toHaveCSS('outline-style', 'solid')
+  const saved = await download
+  expect((await readFile(await saved.path())).equals(file.buffer)).toBe(true)
+  await saved.delete()
+  await guest.context().close()
 })
