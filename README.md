@@ -10,6 +10,8 @@ Development uses in-memory signaling. A phone needs a trusted HTTPS origin. The 
 
 **Status** · The first change covers verified pairing and text sharing. See the [active proposal](openspec/changes/add-verified-text-transfer/proposal.md) for scope and [acceptance scenarios](openspec/changes/add-verified-text-transfer/specs). Resumable files and an offline Windows companion follow separately.
 
+See the [changelog](CHANGELOG.md) for release notes and known limitations.
+
 ## Contribute
 
 Use Node.js 24 and pnpm 10.28.2. Start from `develop`.
