@@ -22,7 +22,7 @@
     "test:integration": "vitest run tests/integration",
     "test:regression": "vitest run tests/regression",
     "test": "pnpm test:unit && pnpm test:integration && pnpm test:regression",
-    "eval": "node tools/check-evidence.mjs",
+    "eval": "node tools/check-evidence.mjs && node tools/check-evidence.mjs files",
     "check": "pnpm spec:check && pnpm run eval && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
     "spec:init": "openspec init --tools codex --profile core --scope project",
     "spec:check": "openspec validate --all --strict --no-interactive",

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "FILE-001",
+    "capability": "file-transfer",
+    "scenario": "Review before sending",
+    "check": "Stage two synthetic files, remove one, check peer and network before sending."
+  },
+  {
+    "id": "FILE-002",
+    "capability": "file-transfer",
+    "scenario": "Consent and compatibility",
+    "check": "Exercise the handshake with early file records and a text-only peer."
+  },
+  {
+    "id": "FILE-003",
+    "capability": "file-transfer",
+    "scenario": "Direct delivery",
+    "check": "Exchange binary and empty fixtures both ways, compare bytes, check for signaling leaks."
+  },
+  {
+    "id": "FILE-004",
+    "capability": "file-transfer",
+    "scenario": "Skip oversized selections",
+    "check": "Stage the exact limit, one byte over and a small file. Reject oversized remote offers too."
+  },
+  {
+    "id": "FILE-005",
+    "capability": "file-transfer",
+    "scenario": "Pause for space",
+    "check": "Fill a tab to its byte and count limits. Check text, saving, removal and automatic resume."
+  },
+  {
+    "id": "FILE-006",
+    "capability": "file-transfer",
+    "scenario": "Untrusted records",
+    "check": "Inject malformed records, wrong IDs, wrong offsets, oversized chunks and deceptive names."
+  },
+  {
+    "id": "FILE-007",
+    "capability": "file-transfer",
+    "scenario": "Resume the original file",
+    "check": "Interrupt a live channel mid-file and compare the resumed offset and downloaded bytes."
+  },
+  {
+    "id": "FILE-008",
+    "capability": "file-transfer",
+    "scenario": "Lost final receipt",
+    "check": "Drop the last receipt, remove locally and repeat the offer on recovery."
+  },
+  {
+    "id": "FILE-009",
+    "capability": "file-transfer",
+    "scenario": "File lifetime",
+    "check": "Cancel and accept discard, save twice, check disconnect, reload and replacement."
+  },
+  {
+    "id": "FILE-010",
+    "capability": "file-transfer",
+    "scenario": "Accessible file controls",
+    "check": "Exercise keyboard controls, long names and status changes at 320 CSS pixels and check real screen readers."
+  }
+]
