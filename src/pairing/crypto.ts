@@ -4,7 +4,7 @@ export const encode = (bytes: Uint8Array) =>
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replaceAll('=', '')
-const decode = (text: string) =>
+export const decode = (text: string) =>
   Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))
 export const fresh = () => encode(crypto.getRandomValues(new Uint8Array(32)))
 const hash = async (text: string) =>

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { digest, digits, fresh, proof } from './crypto'
+import { digest, digits, fresh, newCode, proof } from './crypto'
 import type { Role } from './signal'
 
 const value = z.string().regex(/^[\w-]{43}$/)
@@ -12,7 +12,7 @@ const leave = z.strictObject({ v: z.literal(1), type: z.literal('leave') })
 
 export interface Events {
   provisional?: (key: string) => void
-  verify: (digits: string) => void
+  verify: (digits: string, check?: string) => void
   waiting: (local: boolean) => void
   connected: (key: string) => void
   ended: () => void
@@ -25,7 +25,8 @@ export const handshake = (
   binding: string,
   send: (packet: string) => void,
   events: Events,
-  recovery?: string
+  recovery?: string,
+  typed = false
 ) => {
   const nonce = fresh()
   const other = role === 'host' ? 'guest' : 'host'
@@ -34,6 +35,10 @@ export const handshake = (
   let step: 'commit' | 'reveal' | 'approve' | 'proof' | 'ready' | 'closed' = 'commit'
   let commitment = ''
   let transcript = ''
+  let challenge = ''
+  let submitting = false
+  let expires = 0
+  const answer = (pin: string) => digest('manual/' + transcript + '/' + pin)
   let mine = ''
   let theirs = ''
   let sessionKey = recovery
@@ -44,15 +49,25 @@ export const handshake = (
     if (!mine || !theirs || step !== 'approve') return
     step = 'proof'
     settling = (async () => {
-      sessionKey = await digest('session/' + transcript + '/' + ordered(mine, theirs))
+      const context = typed ? transcript + '/manual/' + challenge : transcript
+      sessionKey = await digest('session/' + context + '/' + ordered(mine, theirs))
+      challenge = ''
       events.provisional?.(sessionKey)
       emit('proof', await proof(sessionKey, role + '/' + transcript))
     })()
     await settling
   }
-  const approve = async () => {
-    if (step !== 'approve' || mine) return
-    mine = fresh()
+  const approve = async (pin?: string) => {
+    if (step !== 'approve' || mine || submitting) return
+    if (typed && role === 'host' && !theirs) return
+    if (typed && role === 'guest') {
+      if (!pin || !/^\d{6}$/.test(pin)) throw new Error('Missing verification digits')
+      submitting = true
+      challenge = pin
+      const response = await answer(pin)
+      if (step !== 'approve') return
+      mine = response
+    } else mine = fresh()
     emit('approve', mine)
     events.waiting(true)
     await complete()
@@ -89,13 +104,28 @@ export const handshake = (
           step = 'proof'
           emit('proof', await proof(recovery, role + '/' + transcript))
         } else {
-          const code = await digits(transcript)
+          // Both peers know the transcript. A typed locator needs an independent host secret.
+          if (typed && role === 'host') {
+            challenge = newCode().slice(-6)
+            expires = Date.now() + 120000
+          }
+          const code = typed
+            ? challenge.replace(/^(\d{3})(\d{3})$/, '$1 $2')
+            : await digits(transcript)
           step = 'approve'
-          events.verify(code)
+          if (typed)
+            events.verify(code, (await digest('compare/' + transcript)).slice(0, 6).toUpperCase())
+          else events.verify(code)
         }
         break
       case 'approve':
         if (theirs) throw new Error('Duplicate approval')
+        if (typed && role === 'host') {
+          if (Date.now() >= expires || value !== (await answer(challenge))) {
+            step = 'closed'
+            throw new Error('Invalid verification digits')
+          }
+        }
         theirs = value
         events.waiting(false)
         await complete()

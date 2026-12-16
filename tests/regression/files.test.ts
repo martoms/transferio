@@ -1,5 +1,58 @@
 import { expect, test, vi } from 'vitest'
 import { createFiles } from '../../src/files/transfer'
+import { chunkSize, maxFile } from '../../src/files/protocol'
+import { eligible } from '../../src/files/cache'
+
+test('FILE-009 | prioritize received files when a full reload cache changes', () => {
+  const mock = () => ({ size: maxFile }) as Blob
+  const queued = Array.from({ length: 4 }, mock)
+  const received = [mock(), mock()]
+  expect(eligible(queued).size).toBe(4)
+  const retained = eligible([...received, ...queued])
+  expect(retained.size).toBe(4)
+  expect(retained.has(received[1])).toBe(true)
+  expect(retained.has(queued[2])).toBe(false)
+})
+
+test('FILE-007 | restart at zero only after a receiver loses partial bytes on reload', async () => {
+  const send = vi.fn()
+  const files = createFiles(vi.fn())
+  const ready = { v: 1, type: 'files-ready', active: null }
+  files.connect(send)
+  files.receive(ready)
+  files.outbox.stage([new File([new Uint8Array(3 * chunkSize)], 'sample')])
+  files.outbox.send()
+  const id = files.outbox.active().id
+  const next = (offset: number) => files.receive({ v: 1, type: 'file-next', id, offset })
+  await next(0)
+  await next(chunkSize)
+  await next(2 * chunkSize)
+  send.mockClear()
+  await next(0)
+  expect(send).not.toHaveBeenCalled()
+  files.suspend()
+  files.connect(send)
+  files.receive(ready)
+  await next(0)
+  expect(send).toHaveBeenLastCalledWith(
+    expect.objectContaining({ type: 'file-chunk', id, offset: 0 })
+  )
+  files.reset()
+})
+
+test('FILE-008 | refresh retains the receipt for a removed download', () => {
+  const files = createFiles(vi.fn())
+  const send = vi.fn()
+  const offer = { id: crypto.randomUUID(), name: 'sample', size: 0 }
+  files.inbox.offer(offer)
+  files.inbox.remove(offer.id)
+  const restored = createFiles(vi.fn())
+  restored.inbox.restore([], files.inbox.completedIds())
+  restored.connect(send)
+  restored.inbox.offer(offer)
+  expect(send).toHaveBeenLastCalledWith({ v: 1, type: 'file-done', id: offer.id })
+  expect(restored.hasItems()).toBe(false)
+})
 
 test('FILE-009 | a stopped offer clears the waiting state and announces the interruption', () => {
   const notify = vi.fn()

@@ -12,7 +12,7 @@ The app SHALL send files only on explicit request over a verified direct connect
 - **THEN** show their names and sizes locally, allow removal and reveal nothing to the peer until Send files
 
 #### Scenario: Consent and compatibility
-- **WHEN** only one tab confirms or the peer lacks file support
+- **WHEN** verification is incomplete or the peer lacks file support
 - **THEN** do not transfer files and preserve text for a verified older peer
 
 #### Scenario: Direct delivery
@@ -48,6 +48,7 @@ The app SHALL continue interrupted transfers only within the original approved s
 #### Scenario: File lifetime
 - **WHEN** someone saves, removes, disconnects, reloads or pairs again
 - **THEN** save only on request, retain completed files across disconnect, warn before discarding, and drop partial data when trust ends
+- **AND** restore available selections, queued transfers and completed downloads after a verified tab refresh, restart missing partial bytes safely and report unavailable copies
 
 ### Requirement: Keyboard operation
 File controls SHALL support keyboard and touch input, readable status and reflow.

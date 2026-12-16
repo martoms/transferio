@@ -9,7 +9,7 @@
     "id": "PAIR-002",
     "capability": "device-pairing",
     "scenario": "Join without a camera",
-    "check": "Exercise link and pasted code separately. Check for identical verification gates and no link key or readable connection descriptions in signaling."
+    "check": "Confirm a link on the guest. For a typed code require fresh host digits on the guest. Check that signaling gets no link key or readable connection descriptions."
   },
   {
     "id": "PAIR-006",
@@ -26,8 +26,8 @@
   {
     "id": "PAIR-004",
     "capability": "device-pairing",
-    "scenario": "Only one participant confirms",
-    "check": "Send before the second confirmation. Neither transcript may change."
+    "scenario": "Waiting for confirmation",
+    "check": "Block data before guest confirmation and mutual proof. Confirm once on the phone and verify automatic host approval."
   },
   {
     "id": "PAIR-005",
@@ -57,7 +57,7 @@
     "id": "NET-004",
     "capability": "device-pairing",
     "scenario": "Trust ends",
-    "check": "Repeat with explicit disconnect, reload, tab closure and a new pairing. In every case the former proof must fail and fresh verification must be required."
+    "check": "Disconnect, start over, navigate away or replace the pair. Require fresh verification. Cancel Start over and retain the workspace."
   },
   {
     "id": "TEXT-001",
@@ -111,7 +111,7 @@
     "id": "PRIV-001",
     "capability": "text-transfer",
     "scenario": "Reload",
-    "check": "Use a synthetic marker, inspect signaling requests and storage, then reload."
+    "check": "Refresh either tab. Restore messages, draft and removal IDs only on a recent same-tab reload. Check signaling and storage, reject stale or invalid state and reauthenticate before sending."
   },
   {
     "id": "A11Y-001",
@@ -141,6 +141,6 @@
     "id": "A11Y-005",
     "capability": "accessibility",
     "scenario": "Narrow screen or zoom",
-    "check": "Check long messages at 320 CSS pixels and 400% desktop zoom."
+    "check": "Check the first-screen headline and full QR from 320 to 1440 CSS pixels. Check long messages at 320 CSS pixels and 400% desktop zoom."
   }
 ]

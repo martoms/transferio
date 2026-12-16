@@ -19,10 +19,14 @@ The Vite client owns pairing and consent. The Node endpoint at `api/signal.ts` i
 `src/pairing/session.ts` manages one active pair per tab. Setup and recovery use POST-only, non-cached signaling. The client sends a digest of the short code, per-role temporary authorization, public keys and encrypted SDP. The service never gets the fragment key or recovery secret. The current WebRTC configuration uses host candidates only. Start on a shared private network. There is no TURN relay or external STUN service.
 
 1. A host issues a single-use invitation. A guest claims it once.
-2. Exchange connection information and compare the separate authentication string on both devices.
+2. For QR and link joins, compare the authentication string and approve on the guest. For typed joins, enter an independent host challenge on the guest. The host automatically responds to a valid guest approval.
 3. Exchange approval contributions and verify mutual possession of the derived key before unlocking the ordered data channel. If a proof is lost after both approvals, use the provisional key only to reauthenticate a fresh channel.
 4. Keep content and receipts on the direct channel.
-5. Recover only when both tabs prove possession of the approved session. Re-pair after a reload.
+5. Recover only when both tabs prove possession of the approved session, including after a same-tab refresh.
+
+On page exit, `src/pairing/reload.ts` uses session storage for a one-use handoff of an approved tab’s role, recovery material, local text state and file references. A normal visit discards the record. A reload consumes it within two minutes and restores the workspace while the peers reauthenticate. Explicit disconnect revokes recovery. Start over also clears local content after confirmation.
+
+`src/files/checkpoint.ts` associates file references with encrypted copies in IndexedDB. `cache.ts` uses an independent random AES-GCM key per tab, random record IDs and a 200 MiB cache budget. It drops removed copies and cleans up old ciphertext on later use. Closing a tab can leave unreadable records. These are best-effort copies subject to eviction. Only the active page and the brief reload handoff hold the key. A receiver refresh discards partial bytes and may request a restart at zero during renegotiation.
 
 See the [design](../openspec/changes/add-verified-text-transfer/design.md), [pairing decision](decisions/001-direct-transfer.md) and [threat model](decisions/002-pairing.md).
 
@@ -30,7 +34,7 @@ See the [design](../openspec/changes/add-verified-text-transfer/design.md), [pai
 
 `src/text/history.ts` holds the draft, transcript and received ID set in this tab. The direct channel accepts versioned text and receipt records only after verification. Send or Ctrl+Enter emits one record. Each message is limited to 60,000 characters and 60 KiB including JSON encoding to stay within a conservative data-channel frame size. Keep a rejected draft editable. Retry uses the original ID. A receipt confirms acceptance by a tab, never a clipboard write.
 
-Local removal and clearing erase the text but leave receipt IDs until disconnect. Replacing a session asks before discarding local items or a draft. Disconnect leaves completed items available. Page teardown drops all application state except theme preference. Clipboard writes are gesture-only and fall back to selectable text.
+Local removal and clearing erase the text but leave receipt IDs until disconnect. Replacing a session asks before discarding local items or a draft. Disconnect leaves completed items available until the tab closes or reloads. Clipboard writes are gesture-only and fall back to selectable text.
 
 ## File protocol
 

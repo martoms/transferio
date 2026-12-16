@@ -33,6 +33,12 @@ export const createHistory = () => {
     })
   const draft = (draft: string) => update({ draft })
   const forget = () => received.clear()
+  const snapshot = () => ({ ...useHistory.getState(), received: [...received] })
+  const restore = (saved: ReturnType<typeof snapshot>) => {
+    forget()
+    saved.received.forEach((id) => received.add(id))
+    update({ items: saved.items, draft: saved.draft })
+  }
   const reset = () => {
     forget()
     update({ items: [], draft: '' })
@@ -70,7 +76,19 @@ export const createHistory = () => {
     write({ v: 1, type: 'receipt', id: packet.id })
     if (!duplicate) return 'Message received.'
   }
-  return { useHistory, send, retry, receive, clear, remove, draft, forget, reset }
+  return {
+    useHistory,
+    send,
+    retry,
+    receive,
+    clear,
+    remove,
+    draft,
+    forget,
+    reset,
+    snapshot,
+    restore,
+  }
 }
 
 export const history = createHistory()

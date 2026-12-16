@@ -1,6 +1,20 @@
 import { expect, test, vi } from 'vitest'
 import { createHistory } from '../../src/text/history'
 
+test('PRIV-001 | retry after refresh acknowledges a removed message without restoring its contents', () => {
+  const first = createHistory()
+  const write = vi.fn(() => true)
+  const packet = { type: 'text', id: crypto.randomUUID(), v: 1, text: 'removed' }
+  first.receive(packet, write)
+  first.clear()
+  first.draft('draft')
+  const refreshed = createHistory()
+  refreshed.restore(first.snapshot())
+  refreshed.receive(packet, write)
+  expect(write).toHaveBeenCalledTimes(2)
+  expect(refreshed.useHistory.getState()).toEqual({ draft: 'draft', items: [] })
+})
+
 test('TEXT-001 to TEXT-003 | only explicit send, exact text and matching receipt', () => {
   const log = createHistory()
   const write = vi.fn(() => true)

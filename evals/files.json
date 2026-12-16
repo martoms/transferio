@@ -51,7 +51,7 @@
     "id": "FILE-009",
     "capability": "file-transfer",
     "scenario": "File lifetime",
-    "check": "Cancel and accept discard, save twice, check disconnect, reload and replacement."
+    "check": "Cancel and accept discard, save twice, restore staged and received files after refresh, verify download bytes and clear recovery on disconnect or replacement."
   },
   {
     "id": "FILE-010",
