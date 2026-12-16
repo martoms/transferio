@@ -12,9 +12,16 @@ export default defineConfig(({ mode }) => ({
       name: 'local-signaling',
       configureServer(server) {
         const store = memoryStore()
-        server.middlewares.use('/api/signal', (req, res) =>
-          serve(req, res, store, req.socket.remoteAddress ?? 'local')
-        )
+        server.middlewares.use('/api/signal', (req, res) => {
+          const source = req.socket.remoteAddress ?? 'local'
+          // Isolate local acceptance suites without changing their admission limits.
+          const suite = req.headers['x-transferio-suite']
+          const isolated =
+            mode === 'acceptance' &&
+            source === '127.0.0.1' &&
+            (suite === 'files' || suite === 'invitation' || suite === 'reload')
+          return serve(req, res, store, isolated ? 'local-' + suite : source)
+        })
       },
     },
   ],

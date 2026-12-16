@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { confirmCode } from './confirm'
 
 test('A11Y-001, A11Y-003, TEXT-005 | repeat copies, keyboard recovery and scoped manual copy', async ({
   page,
@@ -27,8 +28,7 @@ test('A11Y-001, A11Y-003, TEXT-005 | repeat copies, keyboard recovery and scoped
   const code = await page.locator('.code').innerText()
   await guest.getByRole('textbox', { name: 'Have a code or link?' }).fill(code)
   await guest.getByRole('button', { name: 'Join', exact: true }).press('Enter')
-  for (const tab of [guest, page])
-    await tab.getByRole('button', { name: 'Codes match' }).press('Enter')
+  await confirmCode(page, guest)
   const text = '  synthetic\n  manual 🪴'
   const editor = page.getByLabel('Message', { exact: true })
   await editor.fill(text)

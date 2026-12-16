@@ -17,14 +17,18 @@ Start with the narrowest relevant command. Run `pnpm check` before submitting a 
 | `pnpm lint` | ESLint rules for JavaScript and TypeScript, with zero warnings |
 | `pnpm format:check` | Prettier formatting for source, configuration and data |
 | `pnpm typecheck` | Strict TypeScript checks on the client, configuration, server and tests |
-| `pnpm test:unit` | Evidence validation, encrypted setup and message state |
-| `pnpm test:integration` | CLI behavior, hooks, admission, approvals, recovery and delivery |
-| `pnpm test:regression` | Reproductions for tooling, pairing and message-history defects |
+| `pnpm test:unit` | Evidence validation, encrypted setup, message state, file limits and invalid records |
+| `pnpm test:integration` | CLI behavior, hooks, admission, approvals, recovery and direct delivery |
+| `pnpm test:regression` | Reproductions for tooling, pairing, file and message-history defects |
 | `pnpm build` | Production client bundle |
 
 Use `pnpm dev` for a local Vite server bound to all interfaces. Pair on localhost in two isolated browser contexts. Other devices need a trusted HTTPS origin. Use only a private network. Browser tests require `pnpm exec playwright install chromium --only-shell`. Run `pnpm test:browser` after `pnpm check` for the same browser coverage as CI. Keep browser tests serial, using synthetic data and no traces or media artifacts.
 
+Use `pnpm test:browser files.spec.ts` for file delivery and `pnpm test:browser invitation.spec.ts` for invitation timing and reflow. Each of these suites uses a separate loopback client identity only on the Vite acceptance server. All groups keep the same request limits. Compare synthetic bytes in memory. Delete test downloads and retain no page snapshots, invitation data or transfer content.
+
 Use `pnpm test` to run all three Vitest suites. For one file, run `pnpm exec vitest run tests/regression/graphify.test.mjs`. The graph tests use temporary Git repositories and a stand-in for Graphify. CI needs neither Graphify nor a Codex account.
+
+Before archiving, review the [browser defaults](docs/decisions/003-browser-defaults.md) and separate [text checks](evals/verified-text-results.md) from [file checks](evals/files-results.md). Verify both themes with keyboard, actual browser zoom and screen readers. Record physical phone and Windows results separately from Playwright runs.
 
 Keep focused logic tests under `tests/unit` and boundary tests under `tests/integration`. For a defect, reproduce it in `tests/regression` before fixing it. When a change implements a product scenario, cite its ID and the observed result. Browser and device checks are separate from the current tooling tests.
 

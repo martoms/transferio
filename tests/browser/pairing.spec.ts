@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { confirmCode } from './confirm'
 
 const enterCode = async (host: Page, browser: Browser) => {
   const guest = await browser.newPage({ viewport: { width: 375, height: 780 } })
@@ -13,12 +14,11 @@ const join = async (host: Page, browser: Browser) => {
   const guest = await enterCode(host, browser)
   const digits = host.getByLabel('Verification digits')
   await expect(digits).toBeVisible()
-  await expect(guest.getByLabel('Verification digits')).toBeVisible()
-  expect(
-    (await digits.innerText()) === (await guest.getByLabel('Verification digits').innerText())
-  ).toBe(true)
+  await expect(guest.getByLabel('Verification digits')).toHaveValue('')
+  await expect(pageButton(host)).toHaveCount(0)
   return guest
 }
+const pageButton = (host: Page) => host.getByRole('button', { name: 'Codes match' })
 
 test('NET-002 | explain a blocked direct path and offer a new invitation', async ({
   page,
@@ -52,7 +52,7 @@ test('NET-003 | renegotiate a dropped direct channel with both original tabs', a
     }
   })
   const guest = await join(page, browser)
-  for (const tab of [page, guest]) await tab.getByRole('button', { name: 'Codes match' }).click()
+  await confirmCode(page, guest)
   for (const tab of [page, guest])
     await expect(tab.getByRole('button', { name: 'Disconnect' })).toBeVisible()
   await page.evaluate(() => window.dispatchEvent(new Event('interrupt-test')))
@@ -63,17 +63,17 @@ test('NET-003 | renegotiate a dropped direct channel with both original tabs', a
   await guest.close()
 })
 
-test('PAIR-002, PAIR-004, PAIR-005 | typed code, guest first and rejection', async ({
+test('PAIR-002, PAIR-004, PAIR-005 | wrong verification digits fail closed', async ({
   page,
   browser,
 }) => {
   const guest = await join(page, browser)
-  await guest.getByRole('button', { name: 'Codes match' }).press('Enter')
-  await expect(page.getByRole('status')).toContainText('Other device confirmed')
   for (const tab of [guest, page])
     await expect(tab.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'They don’t match' }).click()
-  await expect(page.getByRole('heading', { name: 'Connection ended' })).toBeVisible()
+  const pin = await page.getByLabel('Verification digits').innerText()
+  await guest.getByLabel('Verification digits').fill(pin === '000 000' ? '000001' : '000000')
+  await guest.getByRole('button', { name: 'Connect', exact: true }).press('Enter')
+  await expect(page.getByRole('heading', { name: 'Unable to pair' })).toBeVisible()
   await expect(
     guest.getByRole('heading', { name: /Connection ended|Unable to pair/ })
   ).toBeVisible()
@@ -101,7 +101,8 @@ test('PAIR-002, NET-004 | pasted link, mutual consent and explicit disconnect', 
   await guest.goto('/')
   await guest.getByRole('textbox', { name: 'Have a code or link?' }).fill(link)
   await guest.getByRole('button', { name: 'Join', exact: true }).click()
-  await page.getByRole('button', { name: 'Codes match' }).click()
+  await expect(page.getByLabel('Verification digits')).toBeVisible()
+  await expect(pageButton(page)).toHaveCount(0)
   await guest.getByRole('button', { name: 'Codes match' }).click()
   for (const tab of [page, guest])
     await expect(tab.getByRole('button', { name: 'Disconnect' })).toBeVisible()

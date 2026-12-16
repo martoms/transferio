@@ -124,13 +124,12 @@ textarea {
 }
 .button {
   font-size: 0.9375rem;
+  overflow-wrap: anywhere;
   font-weight: 580;
   line-height: 1.4;
   padding: 0.7rem 1.125rem;
   cursor: pointer;
-  transition:
-    background-color 0.14s,
-    color 0.14s;
+  /* Switch foreground and background together with the canvas. */
 }
 .button svg,
 footer svg {
@@ -172,6 +171,12 @@ footer svg {
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+  transform: none;
+}
+.button[aria-disabled='true'] {
+  background: var(--soft);
+  color: var(--muted);
+  cursor: not-allowed;
   transform: none;
 }
 main {
@@ -271,6 +276,18 @@ li + li {
   }
 }
 @media (max-width: 24rem) {
+  main {
+    width: calc(100% - 32px);
+    overflow-wrap: anywhere;
+  }
+  main .button {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  main .button svg {
+    width: min(1.2rem, 30px);
+    height: min(1.2rem, 30px);
+  }
   .tools .button {
     min-width: 48px;
     min-height: 48px;
@@ -287,9 +304,6 @@ li + li {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .button {
-    transition: none;
-  }
   .button:active {
     transform: none;
   }

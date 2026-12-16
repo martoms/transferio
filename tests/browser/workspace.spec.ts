@@ -23,6 +23,7 @@ test('A11Y-003 to A11Y-005 | appearance, keyboard focus and narrow layout', asyn
   const background = () =>
     page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor)
   const system = page.getByRole('button', { name: 'System' })
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg')
   await expect(system).toHaveAttribute('aria-pressed', 'true')
   const dark = await background()
   await page.keyboard.press('Tab')

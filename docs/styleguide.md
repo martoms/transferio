@@ -4,6 +4,8 @@
 
 A quiet, practical workspace with generous spacing, flat neutral surfaces and a single teal accent. The live QR and transfer history are the main visual elements. Keep the QR dark on a light surface in every mode.
 
+Lead with “Send text and files between devices.” Keep the full QR visible alongside the headline at standard size. The custom desktop illustration repeats the same landscape on two screens. On narrow screens it gives way to pairing controls. Keep the two-arrow favicon in `public/favicon.svg` aligned with the header mark.
+
 | Role | Light | Dark |
 | --- | --- | --- |
 | Canvas | `#F7FAF9` | `#0E1716` |
@@ -13,6 +15,8 @@ A quiet, practical workspace with generous spacing, flat neutral surfaces and a 
 | Control border | `#6E837E` | `#78908B` |
 
 Use semantic Tailwind CSS variables and shadcn/ui primitives. System follows OS settings. Explicit Light and Dark selections persist locally and take precedence. Keep text at least 16 CSS pixels for body copy. Provide 44-pixel touch targets, 48 on coarse pointers. Honor reduced motion.
+
+Switch button text and backgrounds with the canvas in a single paint. A color fade between light and dark can pass through unreadable intermediate shades.
 
 ## Accessibility
 
@@ -24,10 +28,16 @@ Check both themes at 320 CSS pixels, 200% text enlargement and 400% zoom. Measur
 
 The connected view puts the composer before the most recent messages. Show pending sends as unconfirmed and use a visible Retry control. Render peer input in a wrapping plain-text block. Keep status announcements brief and independent of clipboard contents.
 
+Keep Choose files beside the message label and Send files with the reviewed selection. Separate pending transfers and downloads from text history. Wrap long names in isolated bidirectional text. Use labeled native progress bars and announce transitions without names. Keep Save file and Remove from Transferio distinct. Restore keyboard focus when a selection or the last download disappears.
+
 Use TypeScript for browser and protocol code. Prefer named arrow functions, small modules and explicit boundaries between UI, transport and persistence. Omit semicolons unless required to avoid parsing ambiguity. Render peer strings as text and validate message shapes before updating UI.
 
 The browser uses locally bundled Inter, Lucide icons, Tailwind and semantic tokens in `src/style.css`. The local shadcn-style Button uses Radix Slot and class variants. Use native controls and dialogs with accessible names. Keep focus visible and status updates in the persistent live region.
 
 The desktop invitation puts the QR and timer beside code and link actions. The panel stacks on narrow screens. Keep the pairing number in two groups of four, visually distinct from the two groups of three used for verification. Count down visually and announce one warning per expiry window.
+
+Keep the input for joining another device mounted when the local invitation expires. Preserve keyboard focus during extension and verification. Communicate unavailability with `aria-disabled` and guard the action itself. Keep the extension limit visible when reached.
+
+Give the joining device the confirmation control. Show digits and a cancel option on the host. Keep Start over separate from Disconnect and confirm before clearing local content.
 
 Run `pnpm lint` for JavaScript and TypeScript, `pnpm typecheck` for strict TypeScript and `pnpm format:check` for Prettier. Use `pnpm format` to apply the shared formatting rules, then review the diff. Prettier uses single quotes, a 100-column target and LF endings.

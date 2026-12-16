@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import jsQR from 'jsqr'
 import { PNG } from 'pngjs'
 
-test('PAIR-001, PAIR-004, TEXT-001 and TEXT-004 | scan once, approve twice and copy', async ({
+test('PAIR-001, PAIR-004, TEXT-001 and TEXT-004 | scan, confirm on phone and copy', async ({
   page: host,
   browser,
 }) => {
@@ -51,8 +51,8 @@ test('PAIR-001, PAIR-004, TEXT-001 and TEXT-004 | scan once, approve twice and c
   expect(
     (await guest.getByLabel('Verification digits').innerText()) === (await digits.innerText())
   ).toBe(true)
-  await host.getByRole('button', { name: 'Codes match' }).click()
-  await expect(guest.getByRole('status')).toContainText('Other device confirmed')
+  await expect(host.getByRole('button', { name: 'Codes match' })).toHaveCount(0)
+  await expect(host.getByRole('heading', { name: 'Confirm on your other device' })).toBeVisible()
   for (const tab of [host, guest]) {
     await expect(tab.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0)
   }

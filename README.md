@@ -1,14 +1,47 @@
 # Transferio
 
-Send plain text directly between a phone and a computer. Scan once, compare the digits and confirm on both screens. No accounts or PC camera.
+Send text and files directly between two browsers. Scan the QR code with your phone, compare the six digits and tap **Codes match** on your phone. The computer connects automatically. No account, installation or computer camera required.
+
+## Screenshots
+
+**Pair your devices.** Scan, copy an invite link or enter a code. The example QR opens the [Transferio home page](https://transferio.martomz.com/). The numbers in these screenshots are examples.
+
+![Transferio's dark desktop home screen with its text and file sharing headline, QR code and manual pairing controls](docs/screenshots/pairing.png)
+
+**Confirm, send and review.** Verify the connection on your phone, send a message and check its receipt, or review selected files before sending.
+
+<p>
+  <a href="docs/screenshots/verify.png"><img width="32%" src="docs/screenshots/verify.png" alt="Compare six digits and confirm on the phone" /></a>
+  <a href="docs/screenshots/messages.png"><img width="32%" src="docs/screenshots/messages.png" alt="A delivered message and an unsent draft in the light theme" /></a>
+  <a href="docs/screenshots/review.png"><img width="32%" src="docs/screenshots/review.png" alt="Review file names and sizes and remove an item before sending" /></a>
+</p>
+
+**Receive and save.** Copy a message, track a transfer and save a completed file while the next one arrives.
+
+![A desktop browser showing a received message, a completed download and a file in progress](docs/screenshots/transfers.png)
 
 ## Try it locally
 
-With Node 24 and pnpm 10.28.2, run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open the same localhost URL in two browser windows. Enter the first window’s eight-digit code in the second. Compare the separate six digits and confirm on both screens. Send with the button or Ctrl+Enter. Copy anything you need before closing the tab.
+With Node 24 and pnpm 10.28.2, run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open the same localhost URL in two browser windows. Paste the first window’s invite link in the second and confirm the matching digits there. If you use the eight-digit pairing code instead, compare the security labels. When they match, enter the first window’s six-digit PIN in the second. Send text with **Send** or Ctrl+Enter.
 
 Development uses in-memory signaling. A phone needs a trusted HTTPS origin. The hosted endpoint requires private Redis settings described in the [architecture guide](docs/architecture.md). Initial pairing needs signaling. A shared private network works best. Networks that block direct traffic cannot use a relay. Release verification on a physical iPhone remains open.
 
-**Status** · The first change covers verified pairing and text sharing. See the [active proposal](openspec/changes/add-verified-text-transfer/proposal.md) for scope and [acceptance scenarios](openspec/changes/add-verified-text-transfer/specs). Resumable files and an offline Windows companion follow separately.
+## Share files
+
+Pair two current tabs, choose one or more files and review the selection. Only **Send files** sends them. Text and Ctrl+Enter work independently. A peer running the older text-only version needs to update and pair again to use files.
+
+Each file can be up to 50 MiB. The recipient can hold 100 MiB or 100 files in a tab. **Save file** requests a local download. **Remove from Transferio** frees space and lets a paused queue continue.
+
+## Reconnect or start over
+
+- Keep both tabs open during network interruptions. Transfers resume from the last byte the receiver accepted.
+- Refreshing a connected tab tries to restore messages, drafts, selections and downloads. The browsers verify the original connection again before sending. Refreshing the receiving tab can restart an unfinished file from the beginning.
+- **Disconnect** ends the session and discards unfinished transfers. You can still copy messages and save completed files until you leave.
+- **Start over** asks before disconnecting and clearing this tab. It creates a new invitation. Copies saved to disk and the other device’s completed items stay there.
+
+Recovery uses temporary browser storage. Closing a tab, blocked storage, a full cache or refreshing before a file finishes caching can lose data. Save important files and copy text you need to keep.
+
+See the [pairing and text scenarios](openspec/changes/add-verified-text-transfer/specs) and [file scenarios](openspec/changes/add-resumable-files/specs/file-transfer/spec.md). The offline Windows companion is planned separately.
 
 See the [changelog](CHANGELOG.md) for release notes and known limitations.
 

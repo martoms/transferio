@@ -68,14 +68,21 @@ const Help = () => {
             Open Transferio on your computer. Scan its QR with your phone’s camera, open the invite
             link or enter the pairing code on the other device.
           </li>
-          <li>Compare all six verification digits. Approve on both screens only if they match.</li>
           <li>
-            Send text in either direction. Copy what you want to keep before leaving the page.
+            Confirm on the device you’re joining from. For a QR code or invite link, compare all six
+            digits first. For a pairing code, compare the security labels and enter the PIN shown on
+            the other screen. The computer connects automatically.
+          </li>
+          <li>
+            Send text or choose files and review them before selecting Send files. Each file can be
+            up to 50 MiB. Copy messages and save files before leaving the page.
           </li>
         </ol>
         <p>
-          Use a private Wi-Fi network. Pairing needs internet access. Text goes directly between
-          these tabs.
+          Use a private Wi-Fi network. Pairing needs internet access. Text and files travel directly
+          between these tabs. Refreshing tries to reconnect and restore your work using temporary
+          browser storage. Save important files first. Start over clears this tab and creates a new
+          invitation.
         </p>
       </dialog>
     </>

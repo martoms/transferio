@@ -1,6 +1,16 @@
-import { Copy, RefreshCw, SendHorizontal, Trash2, Unplug } from 'lucide-react'
+import { Copy, RefreshCw, RotateCcw, SendHorizontal, Trash2, Unplug } from 'lucide-react'
 import { useState } from 'react'
-import { announce, begin, disconnect, useSession, write } from '../pairing/session'
+import {
+  announce,
+  begin,
+  disconnect,
+  files,
+  startOver,
+  useSession,
+  write,
+} from '../pairing/session'
+import { ChooseFiles } from '../files/Picker'
+import { FilePanel } from '../files/Panel'
 import { Button } from '../ui/Button'
 import { history } from './history'
 import './conversation.css'
@@ -51,7 +61,10 @@ const Composer = () => {
         send()
       }}
     >
-      <label htmlFor="message">Message</label>
+      <div className="row">
+        <label htmlFor="message">Message</label>
+        <ChooseFiles />
+      </div>
       <textarea
         id="message"
         dir="auto"
@@ -82,8 +95,19 @@ const Composer = () => {
 
 export const Conversation = () => {
   const phase = useSession((s) => s.phase)
+  const missingFiles = useSession((s) => s.missingFiles)
+  const cacheStatus = useSession((s) => s.cacheStatus)
   const { items, draft } = history.useHistory()
   const ended = phase === 'ended' || phase === 'error'
+  const leave = () => {
+    const { staged, queue } = files.outbox.useOutbox.getState()
+    if (
+      (staged.length || queue.length || files.inbox.useInbox.getState().incoming) &&
+      !window.confirm('Disconnect and discard unfinished file transfers and selections?')
+    )
+      return
+    disconnect()
+  }
   const ready = phase === 'ready'
   const clear = () => {
     if (!window.confirm('Clear all messages in this tab? You can’t undo this.')) return
@@ -100,17 +124,23 @@ export const Conversation = () => {
             New pairing
           </Button>
         ) : (
-          <Button variant="outline" onClick={() => disconnect()}>
+          <Button variant="outline" onClick={leave}>
             <Unplug aria-hidden="true" />
             Disconnect
           </Button>
         )}
       </div>
       {(!ended || draft) && <Composer />}
+      {missingFiles && (
+        <p role="alert">
+          Some files couldn’t be restored. Select them again or ask the other device to resend them.
+        </p>
+      )}
+      <FilePanel />
       <section className="transcript" aria-labelledby="history">
         <div className="row">
           <h2 id="history" tabIndex={-1}>
-            Transfer history
+            Text history
           </h2>
           {items.length > 0 && (
             <Button variant="quiet" onClick={clear}>
@@ -171,7 +201,23 @@ export const Conversation = () => {
           </ol>
         )}
       </section>
-      <p className="lifetime">Copy anything you need before closing or reloading this tab.</p>
+      <div className="lifetime">
+        <p aria-live="polite">
+          {ended
+            ? 'Save anything you need before leaving this page.'
+            : cacheStatus === 'saving'
+              ? 'Preparing files for refresh. Keep this tab open.'
+              : cacheStatus === 'limited'
+                ? 'Some files won’t survive a refresh. Save them first.'
+                : 'Refresh to reconnect. Save important files before closing this tab.'}
+        </p>
+        {!ended && (
+          <Button variant="quiet" onClick={startOver}>
+            <RotateCcw aria-hidden="true" />
+            Start over
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

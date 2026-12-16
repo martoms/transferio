@@ -9,7 +9,7 @@ A host SHALL issue an invitation initially usable for two minutes by QR, copyabl
 
 #### Scenario: Join without a camera
 - **WHEN** the guest pastes a valid link or types the short code
-- **THEN** the same mutual verification is required and the service receives neither the link secret nor unencrypted connection descriptions
+- **THEN** pasted links use the QR check, while a short code requires comparing security labels and entering fresh host-only digits on the guest, with one attempt and no secret or readable connection descriptions in signaling
 
 #### Scenario: Excessive claims
 - **WHEN** the same source makes repeated guesses, including unsuccessful ones
@@ -19,15 +19,15 @@ A host SHALL issue an invitation initially usable for two minutes by QR, copyabl
 - **WHEN** someone tries to reuse an invitation or a third device tries to claim it
 - **THEN** the request is rejected without disrupting the original connection
 
-### Requirement: Both owners approve
-The app SHALL bind the verification code to the negotiated peer identities and require both owners to confirm a match. A successful scan alone SHALL NOT authorize payloads.
+### Requirement: Confirm on the joining device
+The app SHALL bind approval to the negotiated peers. The host SHALL approve automatically only after a valid guest confirmation. A scan or eight-digit locator alone SHALL NOT authorize payloads.
 
-#### Scenario: Only one participant confirms
-- **WHEN** one participant confirms and the other has not
-- **THEN** neither side can send or receive application content
+#### Scenario: Waiting for confirmation
+- **WHEN** a guest has yet to confirm or the proof exchange is incomplete
+- **THEN** neither side can exchange application content and the host can cancel without having to click to approve
 
 #### Scenario: Codes differ
-- **WHEN** a participant rejects the match
+- **WHEN** a participant rejects the match or a typed answer is wrong or expired
 - **THEN** close the connection and invalidate the invitation
 
 ### Requirement: Direct transport and recovery
@@ -43,9 +43,9 @@ The app SHALL send application content only over a direct encrypted WebRTC data 
 - **THEN** explain the failure and offer retry or another network without relaying content
 
 #### Scenario: Original tabs reconnect
-- **WHEN** the path returns after an interruption and both browsers prove the original session
+- **WHEN** the path returns after an interruption or a same-tab refresh and both browsers prove the original session
 - **THEN** resume without a timer or repeated matching-code prompt
 
 #### Scenario: Trust ends
-- **WHEN** either participant disconnects explicitly, reloads, closes the tab or starts a new pairing
-- **THEN** that tab's former credentials cannot authenticate a new peer and a fresh verification is required
+- **WHEN** either participant disconnects explicitly, chooses Start over or starts another pairing
+- **THEN** the former credentials cannot authenticate a new peer, fresh verification is required and Start over clears the local workspace after confirmation

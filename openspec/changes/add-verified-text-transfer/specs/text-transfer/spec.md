@@ -32,7 +32,7 @@ The app SHALL copy a received message only in response to an explicit Copy actio
 - **THEN** the message remains selectable with manual copying instructions and no false success state
 
 ### Requirement: Temporary history
-Messages SHALL remain in the current tab's memory only. Removal SHALL affect only the local view.
+Messages SHALL stay local to their tab. Removal SHALL affect only the local view.
 
 #### Scenario: Disconnect with items remaining
 - **WHEN** the connection ends
@@ -43,5 +43,5 @@ Messages SHALL remain in the current tab's memory only. Removal SHALL affect onl
 - **THEN** warn before discarding them and preserve them if cancelled
 
 #### Scenario: Reload
-- **WHEN** the page is refreshed or closed
-- **THEN** no message history is restored, including from application caches, analytics or logs
+- **WHEN** a verified tab refreshes with temporary browser storage available
+- **THEN** restore its draft, messages and deduplication IDs for the same session only, without sending until reauthenticated, and ignore stale snapshots and ordinary visits
