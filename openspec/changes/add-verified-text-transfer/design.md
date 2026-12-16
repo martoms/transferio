@@ -15,7 +15,7 @@ Two people holding a phone and a PC, or one person using both, should be able to
 
 Serve a React and TypeScript workspace from Vercel. Use short-lived Node functions backed by Redis to create, claim and exchange signaling messages. Keep the high-entropy invitation in a URL fragment. Consume it locally and remove it from browser history. Resolve a separate short code through throttled lookups. Enforce one atomic claim across all entry points. Default invitation lifetime is two minutes, with accessible extensions. Delete claimed setup state after connection or expiration.
 
-Use browser cryptography to protect setup messages. Compare a short authentication string bound to both negotiated WebRTC certificate fingerprints, in host and guest order, before allowing content. Neither side may bypass the peer's explicit confirmation. Rate-limit claims and lookups, bound request sizes and keep credentials server-side. Use no camera API on the computer.
+Show the purpose and invitation together from first paint. QR and link joins compare a short authentication string bound to the WebRTC fingerprints. The joining device confirms. The host can cancel and contributes its approval automatically after receiving the guest's. A typed locator requires an independent random six-digit challenge visible only on the host. The guest enters it once to authorize a transcript-bound response. Reject late or incorrect responses. Both modes require mutual proofs before enabling content. Rate-limit claims and lookups. Use no camera API on the computer.
 
 ### Implementation decisions for review
 
@@ -29,7 +29,7 @@ After local removal or clear, retain only received IDs for the live pair. A retr
 
 Use an ordered, reliable WebRTC data channel. Restrict signaling to connection setup and recovery. Payloads, filenames, secrets and invitations must stay out of diagnostics, web caches and service analytics. Prefer local candidates, allow direct connectivity assisted by STUN, and configure no TURN servers. An invitation timeout must never expire a verified channel.
 
-Exchange an ephemeral recovery secret within the verified channel. If both tabs survive, retry transient connectivity loss first. When renegotiation is necessary use fresh short-lived signaling state, prove continuity with the shared secret and a fresh challenge, and fail closed on mismatch. Forget credentials on explicit disconnect and page teardown. A hard tab close may only be detectable as a network loss by the peer.
+Reuse the approved recovery key for fresh, challenge-bound renegotiation. On page exit suspend the transport without sending a departure. Only a fully verified tab can hand off its state through a short-lived, single-use reload snapshot. Ignore it on ordinary navigation or an invitation. Keep the workspace readable during recovery but disable sending until proof succeeds. Disconnect invalidates recovery and keeps completed items in memory. Start over confirms before clearing all local items and creating a fresh invitation. An abrupt close can look like network loss to the other browser.
 
 ### Messages
 

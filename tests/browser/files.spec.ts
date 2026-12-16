@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { checkThemes } from './layout'
+import { confirmCode } from './confirm'
 
 const extraHTTPHeaders = { 'x-transferio-suite': 'files' }
 test.use({ extraHTTPHeaders })
@@ -17,10 +18,9 @@ const pair = async (page: Page, browser: Browser, bothSupportFiles = true) => {
     await expect(tab.getByRole('img', { name: 'Invitation QR code' })).toBeVisible()
   await guest.getByLabel('Have a code or link?').fill(await page.locator('.code').innerText())
   await guest.getByRole('button', { name: 'Join', exact: true }).click()
-  await page.getByRole('button', { name: 'Codes match' }).click()
-  await expect(guest.getByRole('status')).toContainText('Other device confirmed')
+  await expect(guest.getByLabel('Verification digits')).toBeVisible()
   for (const tab of [page, guest]) await expect(tab.locator('input[type=file]')).toHaveCount(0)
-  await guest.getByRole('button', { name: 'Codes match' }).click()
+  await confirmCode(page, guest)
   for (const tab of [page, guest]) {
     await expect(tab.getByLabel('Message', { exact: true })).toBeVisible()
     if (bothSupportFiles)

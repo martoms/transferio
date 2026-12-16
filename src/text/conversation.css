@@ -26,7 +26,11 @@
 }
 .lifetime {
   margin-top: 1.5rem;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  flex-wrap: wrap;
 }
 .transcript ol {
   padding: 0;

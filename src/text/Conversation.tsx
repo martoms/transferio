@@ -1,6 +1,14 @@
-import { Copy, RefreshCw, SendHorizontal, Trash2, Unplug } from 'lucide-react'
+import { Copy, RefreshCw, RotateCcw, SendHorizontal, Trash2, Unplug } from 'lucide-react'
 import { useState } from 'react'
-import { announce, begin, disconnect, files, useSession, write } from '../pairing/session'
+import {
+  announce,
+  begin,
+  disconnect,
+  files,
+  startOver,
+  useSession,
+  write,
+} from '../pairing/session'
 import { ChooseFiles } from '../files/Picker'
 import { FilePanel } from '../files/Panel'
 import { Button } from '../ui/Button'
@@ -87,6 +95,8 @@ const Composer = () => {
 
 export const Conversation = () => {
   const phase = useSession((s) => s.phase)
+  const missingFiles = useSession((s) => s.missingFiles)
+  const cacheStatus = useSession((s) => s.cacheStatus)
   const { items, draft } = history.useHistory()
   const ended = phase === 'ended' || phase === 'error'
   const leave = () => {
@@ -121,6 +131,11 @@ export const Conversation = () => {
         )}
       </div>
       {(!ended || draft) && <Composer />}
+      {missingFiles && (
+        <p role="alert">
+          Some files couldn’t be restored. Select them again or ask the other device to resend them.
+        </p>
+      )}
       <FilePanel />
       <section className="transcript" aria-labelledby="history">
         <div className="row">
@@ -186,7 +201,23 @@ export const Conversation = () => {
           </ol>
         )}
       </section>
-      <p className="lifetime">Copy messages and save files before closing or reloading this tab.</p>
+      <div className="lifetime">
+        <p aria-live="polite">
+          {ended
+            ? 'Save anything you need before leaving this page.'
+            : cacheStatus === 'saving'
+              ? 'Preparing files for refresh. Keep this tab open.'
+              : cacheStatus === 'limited'
+                ? 'Some files won’t survive a refresh. Save them first.'
+                : 'Refresh to reconnect. Save important files before closing this tab.'}
+        </p>
+        {!ended && (
+          <Button variant="quiet" onClick={startOver}>
+            <RotateCcw aria-hidden="true" />
+            Start over
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

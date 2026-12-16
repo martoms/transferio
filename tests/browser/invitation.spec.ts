@@ -4,6 +4,27 @@ import { checkThemes } from './layout'
 const extraHTTPHeaders = { 'x-transferio-suite': 'invitation' }
 test.use({ extraHTTPHeaders })
 
+test('A11Y-005 | explain transfers and show the complete QR on the first screen', async ({
+  page,
+}) => {
+  await page.goto('/')
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+    [768, 880],
+    [1280, 720],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await expect(
+      page.getByRole('heading', { name: 'Send text and files between devices.' })
+    ).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('img', { name: 'Invitation QR code' })).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+
 test('A11Y-002 | keep focus, warn once per window and keep the same invitation', async ({
   page,
 }) => {
@@ -109,7 +130,6 @@ test('A11Y-003 | expiring an unused invitation keeps the other code editable', a
   expect((await field.inputValue()) === code.slice(0, 3)).toBe(true)
   await guest.keyboard.insertText(code.slice(3))
   await field.press('Enter')
-  for (const tab of [page, guest])
-    await expect(tab.getByRole('button', { name: 'Codes match' })).toBeVisible()
+  for (const tab of [page, guest]) await expect(tab.getByLabel('Verification digits')).toBeVisible()
   await guest.close()
 })

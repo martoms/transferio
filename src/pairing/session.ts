@@ -1,5 +1,8 @@
 import { create } from 'zustand'
 import { createFiles } from '../files/transfer'
+import { fileCheckpoint } from '../files/checkpoint'
+import type { CacheStatus } from '../files/cache'
+import { clearReload, saveReload, takeReload } from './reload'
 import { history } from '../text/history'
 import { handshake } from './handshake'
 import { connect } from './rtc'
@@ -20,10 +23,16 @@ interface State {
   status: string
   invitation?: Invitation
   digits?: string
+  check?: string
+  host?: boolean
+  typed?: boolean
+  missingFiles?: boolean
+  cacheStatus?: CacheStatus
   approved?: boolean
 }
 export const useSession = create<State>(() => ({ phase: 'loading', status: '' }))
 const set = useSession.setState
+const showCacheStatus = (cacheStatus: CacheStatus) => set({ cacheStatus })
 export const announce = (status: string) =>
   set((s) => ({ status, noticeId: (s.noticeId ?? 0) + 1 }))
 export const files = createFiles(announce)
@@ -31,13 +40,17 @@ type Transport = ReturnType<typeof handshake>
 type Pair = {
   role: Role
   recovery?: string
+  checkpoint?: ReturnType<typeof fileCheckpoint>
   stop: AbortController
   wire?: Transport
   extend?: () => Promise<void>
 }
 let pair: Pair | undefined
-export const approve = () => {
-  void pair?.wire?.approve().catch(() => disconnect('Approval failed. Pair again.'))
+export const approve = (pin?: string) => {
+  const current = pair
+  void current?.wire?.approve(pin).catch(() => {
+    if (pair === current) disconnect('Approval failed. Pair again.')
+  })
 }
 export const extend = () => pair?.extend?.()
 export const write = (data: unknown) => {
@@ -49,6 +62,8 @@ export const write = (data: unknown) => {
   }
 }
 export const disconnect = (status = 'Disconnected.', phase: 'ended' | 'error' = 'ended') => {
+  clearReload()
+  pair?.checkpoint?.close()
   history.forget()
   files.end()
   const old = pair
@@ -74,6 +89,8 @@ const retry = (current: Pair) => {
   set(
     {
       phase: 'recovering',
+      missingFiles: useSession.getState().missingFiles,
+      cacheStatus: useSession.getState().cacheStatus,
       status: 'Connection interrupted. Trying to reconnect the original tabs…',
     },
     true
@@ -160,6 +177,8 @@ const run = async (current: Pair, entry?: Entry) => {
             set({ phase: 'ready', status: 'Connected.' })
         }
       })
+    const host = role === 'host'
+    const typed = snapshot.via === 'code'
     const wire = handshake(
       role,
       binding,
@@ -169,36 +188,52 @@ const run = async (current: Pair, entry?: Entry) => {
         channel.send(raw)
       },
       {
-        verify: (digits) =>
+        verify: (digits, check) =>
           guard(() => {
             clearDeadline()
+            if (typed)
+              deadline = setTimeout(
+                () => guard(() => disconnect('Verification expired. Pair again.', 'error')),
+                120000
+              )
             set({
               phase: 'verify',
-              status: 'Compare the six digits on both devices.',
+              status: host
+                ? 'Waiting for your other device…'
+                : typed
+                  ? 'The digits expire in two minutes.'
+                  : '',
+              host,
+              typed,
+              check,
               digits,
               approved: false,
             })
           }),
         waiting: (local) =>
-          guard(() =>
-            set(
-              local
-                ? { approved: true, status: 'Waiting for the other device to confirm…' }
-                : { status: 'Other device confirmed. Check the digits before approving.' }
-            )
-          ),
+          guard(() => {
+            if (host && !local) approve()
+            if (local) set({ approved: true, status: 'Finishing verification…' })
+          }),
         provisional: (key) =>
           guard(() => {
             // A lost final proof can be retried, but never unlocks content.
             current.recovery = key
+            clearDeadline()
             deadline = setTimeout(lost, 20000)
           }),
         connected: (key) =>
           guard(() => {
             clearDeadline()
             current.recovery = key
+            current.checkpoint ??= fileCheckpoint(files, showCacheStatus)
             set(
-              { phase: 'ready', status: recovery ? 'Reconnected.' : 'Both devices confirmed.' },
+              {
+                phase: 'ready',
+                cacheStatus: useSession.getState().cacheStatus,
+                missingFiles: useSession.getState().missingFiles,
+                status: recovery ? 'Reconnected.' : 'Connection verified.',
+              },
               true
             )
             // A failed control write could strand a partial file. Renegotiate
@@ -224,7 +259,8 @@ const run = async (current: Pair, entry?: Entry) => {
             if (update) announce(update)
           }),
       },
-      recovery
+      recovery,
+      typed
     )
     current.wire = wire
     let chain = wire.start()
@@ -248,10 +284,11 @@ const run = async (current: Pair, entry?: Entry) => {
   }
 }
 
-export const begin = (entry?: Entry, replacing = false) => {
+export const begin = (entry?: Entry, replacing = false, confirmed = false) => {
   const { items, draft } = history.useHistory.getState()
   const hasContent = items.length || draft || files.hasItems()
   if (
+    !confirmed &&
     hasContent &&
     !window.confirm('Start a new pairing and discard this tab’s files, messages and draft?')
   )
@@ -278,4 +315,63 @@ export const begin = (entry?: Entry, replacing = false) => {
     true
   )
   void run(pair, entry)
+}
+
+export const startOver = () => {
+  if (
+    window.confirm(
+      'Start over? This disconnects both devices and clears messages, drafts and files from this tab.'
+    )
+  ) {
+    begin(undefined, false, true)
+  }
+}
+
+export const suspendPage = (persisted: boolean) => {
+  const current = pair
+  if (
+    !persisted &&
+    current?.recovery &&
+    current.checkpoint &&
+    saveReload({
+      role: current.role,
+      recovery: current.recovery,
+      history: history.snapshot(),
+      files: current.checkpoint.snapshot(),
+    })
+  ) {
+    // A refresh replaces the WebRTC connection. Sending leave would revoke the other end.
+    pair = undefined
+    current.checkpoint.close(false)
+    current.stop.abort()
+  } else disconnect()
+  files.reset()
+  history.reset()
+}
+
+export const launch = () => {
+  const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+  const saved = takeReload(navigation?.type === 'reload')
+  if (!saved || !window.isSecureContext || !crypto.subtle || !window.RTCPeerConnection)
+    return begin()
+  const checkpoint = fileCheckpoint(files, showCacheStatus, saved.files)
+  const current: Pair = {
+    role: saved.role,
+    recovery: saved.recovery,
+    stop: new AbortController(),
+    checkpoint,
+  }
+  pair = current
+  history.restore(saved.history)
+  set({ phase: 'recovering', status: 'Restoring this tab and reconnecting…' }, true)
+  void checkpoint
+    .restore(current.stop.signal)
+    .then((missingFiles) => {
+      if (pair !== current) return
+      set({ missingFiles })
+      return run(current)
+    })
+    .catch(() => {
+      if (pair === current) disconnect('Could not restore this tab. Pair again.', 'error')
+    })
 }

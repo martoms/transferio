@@ -22,4 +22,4 @@ None. Keep pairing, text and clipboard behavior independent.
 
 ## Impact
 
-Use the existing encrypted channel. No server payloads, persistent inbox, automatic downloads, directory sharing or transfer across a reload. Offline pairing via a Windows helper needs a separate trust and distribution design.
+Use the existing encrypted channel. Support a short, tab-local handoff across reload. No server payloads, persistent inbox, automatic downloads or directory sharing. Offline pairing via a Windows helper needs a separate trust and distribution design.

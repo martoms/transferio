@@ -5,10 +5,10 @@ Moving a link, an address or a snippet from an iPhone to a Windows PC should tak
 ## What Changes
 
 - Create a one-use invitation on the computer and let the phone join by QR, link or short code.
-- Compare a separate verification code on both devices before enabling either direction.
+- Explain text and file transfer beside the QR. Confirm the connection on the joining device and finish automatically on the host.
 - Send text explicitly over a direct, encrypted connection. Copy received text from the dashboard.
 - Support a keyboard and screen reader throughout, including the no-camera path.
-- Keep the verified session usable across temporary interruptions while both original tabs survive.
+- Recover the verified session across interruptions and same-tab refreshes. Allow a deliberate reset.
 
 ## Capabilities
 

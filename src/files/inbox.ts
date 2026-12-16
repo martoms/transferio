@@ -85,5 +85,11 @@ export const createInbox = (emit: Emit, notify: Notify) => {
     stop()
     completed.clear()
   }
-  return { useInbox, offer, chunk, remove, stop, end }
+  const completedIds = () => [...completed]
+  const restore = (received: Download[], ids: string[]) => {
+    end()
+    ids.forEach((id) => completed.add(id))
+    set({ received })
+  }
+  return { useInbox, offer, chunk, remove, stop, end, completedIds, restore }
 }
