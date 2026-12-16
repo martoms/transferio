@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { parseEntry, type Invitation } from '../pairing/signal'
 import { announce, begin, extend } from '../pairing/session'
 import { Button } from './Button'
+import { TransferArt } from './TransferArt'
 
 const Join = () => {
   const [value, set] = useState('')
@@ -69,7 +70,7 @@ const Actions = ({ invitation }: { invitation: Invitation }) => {
   const { code, link } = invitation
   return (
     <div className="pair-code">
-      <h2>Pairing code</h2>
+      <h3>Pairing code</h3>
       <div className="row">
         <span className="code" role="group" aria-label="Pairing code">
           {code.slice(0, 4)} {code.slice(4)}
@@ -151,29 +152,43 @@ const Timer = ({ invitation }: { invitation: Invitation }) => {
   )
 }
 
+export const Headline = () => (
+  <div className="intro">
+    <h1>
+      Send <span>text and files</span> between devices.
+    </h1>
+    <p>Share links, photos and documents directly between browsers. No account or app needed.</p>
+    <TransferArt />
+  </div>
+)
+
 export const Invite = ({ invitation, failed }: { invitation?: Invitation; failed: boolean }) => (
-  <>
-    <h1>{invitation ? 'Connect your devices' : failed ? 'Unable to pair' : 'Connection ended'}</h1>
-    {invitation && (
-      <p>Scan with your phone’s camera or enter the pairing code on your other device.</p>
-    )}
+  <div className={invitation ? 'hero' : undefined}>
+    {invitation ? <Headline /> : <h1>{failed ? 'Unable to pair' : 'Connection ended'}</h1>}
     <section className={invitation ? 'panel invite' : 'panel compact'}>
       {invitation ? (
-        <div className="scan">
-          <div className="frame">
-            <QRCodeSVG
-              role="img"
-              aria-label="Invitation QR code"
-              value={invitation.link}
-              size={248}
-              level="M"
-              marginSize={4}
-              bgColor="var(--qr-bg)"
-              fgColor="var(--qr-ink)"
-            />
+        <>
+          <div className="scan-intro">
+            <h2>Pair your devices</h2>
+            <p>Scan with your phone’s camera or use the pairing code.</p>
           </div>
-          <Timer invitation={invitation} />
-        </div>
+          <div className="scan">
+            <div className="frame">
+              <QRCodeSVG
+                role="img"
+                aria-label="Invitation QR code"
+                value={invitation.link}
+                size={210}
+                level="M"
+                marginSize={4}
+                bgColor="var(--qr-bg)"
+                fgColor="var(--qr-ink)"
+              />
+            </div>
+            <Timer invitation={invitation} />
+          </div>
+          <Actions invitation={invitation} />
+        </>
       ) : (
         <Button id="new-pairing" onClick={() => begin()}>
           <RotateCcw aria-hidden="true" />
@@ -181,10 +196,7 @@ export const Invite = ({ invitation, failed }: { invitation?: Invitation; failed
         </Button>
       )}
       {/* Expiry removes only our invitation. Keep the other device's input mounted. */}
-      <div className={invitation ? 'options' : undefined}>
-        {invitation && <Actions invitation={invitation} />}
-        <Join />
-      </div>
+      <Join />
     </section>
-  </>
+  </div>
 )

@@ -4,6 +4,8 @@
 
 A quiet, practical workspace with generous spacing, flat neutral surfaces and a single teal accent. The live QR and transfer history are the main visual elements. Keep the QR dark on a light surface in every mode.
 
+Lead with “Send text and files between devices.” Keep the full QR visible alongside the headline at standard size. The custom desktop illustration repeats the same landscape on two screens. On narrow screens it gives way to pairing controls. Keep the two-arrow favicon in `public/favicon.svg` aligned with the header mark.
+
 | Role | Light | Dark |
 | --- | --- | --- |
 | Canvas | `#F7FAF9` | `#0E1716` |
@@ -34,6 +36,8 @@ The browser uses locally bundled Inter, Lucide icons, Tailwind and semantic toke
 
 The desktop invitation puts the QR and timer beside code and link actions. The panel stacks on narrow screens. Keep the pairing number in two groups of four, visually distinct from the two groups of three used for verification. Count down visually and announce one warning per expiry window.
 
-Keep the input for joining another device mounted when the local invitation expires. Preserve keyboard focus during extension requests and after the first confirmation. Communicate unavailability with `aria-disabled` and guard the action itself. Keep the extension limit visible when reached.
+Keep the input for joining another device mounted when the local invitation expires. Preserve keyboard focus during extension and verification. Communicate unavailability with `aria-disabled` and guard the action itself. Keep the extension limit visible when reached.
+
+Give the joining device the confirmation control. Show digits and a cancel option on the host. Keep Start over separate from Disconnect and confirm before clearing local content.
 
 Run `pnpm lint` for JavaScript and TypeScript, `pnpm typecheck` for strict TypeScript and `pnpm format:check` for Prettier. Use `pnpm format` to apply the shared formatting rules, then review the diff. Prettier uses single quotes, a 100-column target and LF endings.

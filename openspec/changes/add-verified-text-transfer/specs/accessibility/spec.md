@@ -26,3 +26,4 @@ The app SHALL support Light, Dark and System modes with System as the initial pr
 #### Scenario: Narrow screen or zoom
 - **WHEN** a user views the workspace at 320 CSS pixels or with enlarged text
 - **THEN** controls and long messages remain usable without page-level horizontal scrolling
+- **AND** the first screen at standard text size shows the text and file sharing headline alongside the usable invitation QR code
