@@ -4,7 +4,8 @@ These working choices reflect the delegated review of pairing, accessibility and
 
 ## Pairing and availability
 
-- Keep the [existing admission model](002-pairing.md). QR and link joining use a 256-bit secret in the fragment. The throttled eight-digit lookup helps people without a camera. Both paths require comparing a separate six-digit number and approving on both devices.
+- Review the [admission model](002-pairing.md). QR and link joins use a 256-bit secret in the fragment. Confirm on the joining device. The host responds automatically. Manual joins use a separate security label and one-time PIN after the eight-digit lookup.
+- A connected tab attempts a two-minute, single-use handoff on reload. Review the 200 MiB temporary encrypted cache budget per tab, storage failure messaging and the distinction between Disconnect and Start over on a shared computer.
 - Warn once per expiry window at 30 seconds. Allow ten two-minute extensions to the same unused invitation. With the original two minutes, that permits up to 22 minutes. Show when extensions run out.
 - Keep approved tabs connected without a session timer. Use host candidates only. This avoids an external address discovery service and limits connectivity on isolated networks. Pairing and fresh negotiation still need signaling. Offline pairing belongs to the Windows companion.
 

@@ -3,7 +3,7 @@ skillsScope: project
 context: |
   Transferio pairs two people or devices without accounts. Windows and iPhone Safari are the first release targets.
   Never route files, filenames or text through signaling. No automatic clipboard access or PC camera.
-  Confirm consent on both devices. Preserve a camera-free and keyboard-accessible alternative.
+  Confirm on the joining device and verify both peers. Preserve keyboard-only pairing and same-tab refresh recovery.
   Treat QR contents, invitations, credentials, messages and files as sensitive. Use synthetic fixtures.
   Target WCAG 2.2 AA in light and dark mode. Respect explicit theme choices independently of OS appearance.
 rules:

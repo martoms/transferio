@@ -27,6 +27,7 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
   const get = useOutbox.getState
   const set = useOutbox.setState
   let pending = 0
+  let canRestart = false
   let reading: Upload | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   const active = () => get().queue[0]
@@ -82,6 +83,7 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
   const finish = (delivered: boolean) => {
     const { id, name, size } = active()
     pending = 0
+    canRestart = false
     reading = undefined
     set({
       queue: get().queue.slice(1),
@@ -94,8 +96,14 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
 
   const next = async (offset: number) => {
     const current = active()
-    if (reading || offset >= current.size || (offset !== current.offset && offset !== pending))
+    // After a receiver reload there are no partial bytes to append to.
+    if (
+      reading ||
+      offset >= current.size ||
+      (offset !== current.offset && offset !== pending && !(canRestart && offset === 0))
+    )
       return
+    canRestart = false
     const item = { ...current, offset, needed: undefined }
     set({ queue: [item, ...get().queue.slice(1)] })
     reading = item
@@ -117,13 +125,14 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
 
   const full = (needed: number) => {
     const item = active()
-    if (item.offset || item.needed === needed) return
-    set({ queue: [{ ...item, needed }, ...get().queue.slice(1)] })
+    if ((item.offset && !canRestart) || item.needed === needed) return
+    set({ queue: [{ ...item, offset: 0, needed }, ...get().queue.slice(1)] })
     notify('File paused until the other device makes room.')
   }
   const suspend = () => {
     clearTimeout(timer)
     reading = undefined
+    canRestart = Boolean(active())
     set({ supported: false })
   }
   const end = () => {
@@ -136,5 +145,25 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
   const done = () => {
     if (pending === active().size) finish(true)
   }
-  return { useOutbox, stage, unstage, active, send, offer, next, full, done, suspend, end }
+  const pendingOffset = () => pending
+  const restore = (saved: Pick<Outbox, 'staged' | 'queue' | 'sent'>, offset: number) => {
+    end()
+    pending = offset
+    set(saved)
+  }
+  return {
+    useOutbox,
+    stage,
+    unstage,
+    active,
+    send,
+    offer,
+    next,
+    full,
+    done,
+    suspend,
+    end,
+    restore,
+    pendingOffset,
+  }
 }

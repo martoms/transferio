@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { handshake } from '../../src/pairing/handshake'
 import { fresh } from '../../src/pairing/crypto'
 
-const fixture = (resume?: string, guestKey = resume) => {
+const fixture = (resume?: string, guestKey = resume, typed = false) => {
   const hostOut: string[] = []
   const guestOut: string[] = []
   const events = () => ({
@@ -14,8 +14,8 @@ const fixture = (resume?: string, guestKey = resume) => {
   })
   const a = events(),
     b = events()
-  const host = handshake('host', 'shared', (raw) => hostOut.push(raw), a, resume)
-  const guest = handshake('guest', 'shared', (raw) => guestOut.push(raw), b, guestKey)
+  const host = handshake('host', 'shared', (raw) => hostOut.push(raw), a, resume, typed)
+  const guest = handshake('guest', 'shared', (raw) => guestOut.push(raw), b, guestKey, typed)
   const exchange = async () => {
     await host.start()
     await guest.start()
@@ -69,6 +69,47 @@ test.each(['host', 'guest'])(
     expect(host.write(packet)).toBe(true)
     await guest.receive(hostOut.shift())
     expect(b.receive).toHaveBeenCalledWith(packet)
+  }
+)
+
+test('PAIR-002 | one typed response even when the guest submits twice', async () => {
+  const { host, guest, exchange, hostOut, guestOut, a, b } = fixture(undefined, undefined, true)
+  await exchange()
+  const pin = a.verify.mock.calls[0][0].replace(' ', '')
+  expect(a.verify.mock.calls[0][1] === b.verify.mock.calls[0][1]).toBe(true)
+  await Promise.all([guest.approve(pin), guest.approve(pin)])
+  expect(guestOut).toHaveLength(1)
+  await host.receive(guestOut.shift())
+  await host.approve()
+  await guest.receive(hostOut.shift())
+  await host.receive(guestOut.shift())
+  await guest.receive(hostOut.shift())
+  expect(a.connected).toHaveBeenCalledTimes(1)
+  expect(b.connected).toHaveBeenCalledTimes(1)
+})
+
+test.each(['plain', 'expired'])(
+  'PAIR-002 | reject %s approval for a typed locator',
+  async (mode) => {
+    const { host, guest, exchange, hostOut, guestOut, a, b } = fixture(undefined, undefined, true)
+    await exchange()
+    expect(b.verify).toHaveBeenCalledWith('', expect.any(String))
+    await host.approve()
+    expect(hostOut).toHaveLength(0)
+    await guest.approve(a.verify.mock.calls[0][0].replace(' ', ''))
+    const approval = JSON.parse(guestOut.shift()!)
+    if (mode === 'plain') approval.value = fresh()
+    else vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 121000)
+    try {
+      await expect(host.receive(JSON.stringify(approval))).rejects.toThrow(
+        'Invalid verification digits'
+      )
+      await host.receive(JSON.stringify(approval))
+      expect(host.write({})).toBe(false)
+      expect(a.connected).not.toHaveBeenCalled()
+    } finally {
+      vi.restoreAllMocks()
+    }
   }
 )
 
