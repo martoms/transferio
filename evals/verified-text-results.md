@@ -2,7 +2,11 @@
 
 Use [the scenario matrix](verified-text.json) to distinguish planned checks from observations. All local examples used synthetic inputs.
 
-## Text and recovery
+## Phone confirmation and refresh
+
+The updated Chromium QR test first failed with a second confirmation button still present on the host. After the change, QR and pasted links connected with one confirmation on the guest. In the refresh test, both roles reconnected in turn, the draft remained unsent, messages and file selection returned, and Start over supported cancellation and a fresh invitation. These checks used separate local Chromium contexts.
+
+## Earlier text and recovery checks
 
 On Windows with Node 24, `pnpm check` passed strict validation, 24 scenario mappings, lint, formatting, TypeScript, 14 unit tests, 12 integration tests, 10 regression tests and the production client build. These checks do not run the browser suite. CI runs Chromium afterward in the same job.
 

@@ -2,7 +2,11 @@
 
 See the [scenarios](../openspec/changes/add-resumable-files/specs/file-transfer/spec.md) and [mapping](files.json). Use only synthetic files. Do not retain download paths, file names, pairing details, page captures or clipboard data.
 
-## Local checks
+## Same-tab refresh
+
+In local Chromium, an approved device refreshed with a completed download and a staged file. The selection returned and the downloaded synthetic bytes matched. Reset removed both from that tab. Browser storage and mobile eviction remain device-dependent.
+
+## Earlier local checks
 
 - Before the workspace change, the first two-tab Chromium case failed because a verified tab had no Choose files action.
 - The protocol suites exercise the size and count boundaries with synthetic metadata, malformed frames, exact offsets, interrupted reads, stale completions and replay after removal. The size boundary fixture avoids a 100 MiB allocation.
