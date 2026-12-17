@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.1.0] - 2026-12-17
+
+Choose or drop files to send them immediately. The receiving browser requests a download automatically, and History opens when a file or message arrives.
+
+### Added
+
+- **Auto-accept transfers** starts checked. Turn it off before pairing or while connected to review new files and choose where to save them.
+- Click a filename or thumbnail in **History** to view supported files locally. Use the folder icon to browse for the file without sending it.
+- Keep a file awaiting manual approval pending through a same-tab refresh, even if automatic acceptance was turned back on for future files.
+
+### Changed
+
+- Removed the extra **Send files** step. Text still uses **Send** or Ctrl+Enter.
+- Closed History opens on the incoming file or message. An open panel keeps its current tab.
+- Refreshed the screenshots and guide for pairing, sending and reviewing transfers.
+
+### Known limitations
+
+- Browsers may ask for download permission or block multiple downloads. Check Downloads or use **Save file** in History. Large automatic downloads use temporary browser storage and depend on available quota.
+- A website can suggest a folder in a supported file picker. It cannot reveal a specific download in Explorer or Finder. Sent files and direct saves after refresh may need manual location.
+- Preview support depends on the browser and file format. Other files need a compatible app. Files over 50 MiB skip refresh recovery. Keep both tabs open until transfers finish.
+
 ## [1.0.0] - 2026-12-17
 
 Transferio now asks you to accept each file before the transfer begins. Choose where to save it and the browser writes it as it arrives.

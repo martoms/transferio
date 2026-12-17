@@ -12,16 +12,15 @@ import {
 } from './protocol'
 
 type Upload = Progress & { file: File; started?: boolean }
-type Result = FileInfo & { delivered: boolean; skipped?: boolean }
+type Result = FileInfo & { delivered: boolean; skipped?: boolean; source?: File }
 interface Outbox {
   supported: boolean
-  staged: Upload[]
   queue: Upload[]
   sent: Result[]
   warning: string
 }
 
-const empty = (): Outbox => ({ supported: false, staged: [], queue: [], sent: [], warning: '' })
+const empty = (): Outbox => ({ supported: false, queue: [], sent: [], warning: '' })
 
 export const createOutbox = (emit: Emit, notify: Notify) => {
   const useOutbox = create<Outbox>(empty)
@@ -33,21 +32,22 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
   let timer: ReturnType<typeof setTimeout> | undefined
   const active = () => get().queue[0]
 
-  const stage = (files: File[]) => {
+  const send = (files: File[]) => {
     if (!get().supported) return
-    const staged = [...get().staged]
+    const queue = [...get().queue]
+    const before = queue.length
     let skipped = 0
     for (const file of files) {
       if (
         !Number.isSafeInteger(file.size) ||
         file.size < 0 ||
         file.name.length > 255 ||
-        staged.length + get().queue.length >= slots
+        queue.length >= slots
       ) {
         skipped++
         continue
       }
-      staged.push({
+      queue.push({
         file,
         id: crypto.randomUUID(),
         size: file.size,
@@ -58,8 +58,9 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
     const warning = skipped
       ? 'Skipped ' + skipped + '. Limit names to 255 characters and the queue to 100 files.'
       : ''
-    set({ staged, warning })
-    notify(warning || 'Files selected. Review them before sending.')
+    set({ queue, warning })
+    if (!before && queue.length) offer()
+    notify(warning || 'Files queued.')
   }
 
   const offer = () => {
@@ -72,22 +73,14 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
     emit({ v: 1, type: 'file-offer', id, name, size })
   }
 
-  const send = () => {
-    const { staged, queue, supported } = get()
-    if (!staged.length || !supported) return
-    set({ staged: [], queue: [...queue, ...staged], warning: '' })
-    if (!queue.length) offer()
-    notify('Files queued.')
-  }
-
   const finish = (delivered: boolean, skipped = false) => {
-    const { id, name, size } = active()
+    const { id, name, size, file } = active()
     pending = 0
     canRestart = false
     reading = undefined
     set({
       queue: get().queue.slice(1),
-      sent: [{ id, name, size, delivered, skipped }, ...get().sent].slice(0, slots),
+      sent: [{ id, name, size, delivered, skipped, source: file }, ...get().sent].slice(0, slots),
     })
     if (!delivered && !skipped) emit({ v: 1, type: 'file-stop', id })
     notify(
@@ -152,21 +145,17 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
     pending = 0
     set({ ...empty(), sent: get().sent })
   }
-  const unstage = (id: string) =>
-    set({ staged: get().staged.filter((item) => item.id !== id), warning: '' })
   const done = () => {
     if (pending === active().size) finish(true)
   }
   const pendingOffset = () => pending
-  const restore = (saved: Pick<Outbox, 'staged' | 'queue' | 'sent'>, offset: number) => {
+  const restore = (saved: Pick<Outbox, 'queue' | 'sent'>, offset: number) => {
     end()
     pending = offset
     set(saved)
   }
   return {
     useOutbox,
-    stage,
-    unstage,
     active,
     send,
     offer,

@@ -2,20 +2,20 @@ import { createInbox } from './inbox'
 import { createOutbox } from './outbox'
 import { parse, type Notify, type Packet } from './protocol'
 
-export const createFiles = (notify: Notify, download?: (blob: Blob, name: string) => void) => {
+export const createFiles = (
+  notify: Notify,
+  download?: (blob: Blob, name: string) => void,
+  onReceived?: () => void
+) => {
   let write: ((packet: Packet) => void) | undefined
   const emit = (packet: Packet) => write?.(packet)
-  const inbox = createInbox(emit, notify, download)
+  const inbox = createInbox(emit, notify, download, onReceived)
   const outbox = createOutbox(emit, notify)
   const incoming = () => inbox.useInbox.getState().incoming
   const hasItems = () => {
-    const { queue, sent, staged } = outbox.useOutbox.getState()
+    const { queue, sent } = outbox.useOutbox.getState()
     return Boolean(
-      queue.length ||
-      sent.length ||
-      staged.length ||
-      incoming() ||
-      inbox.useInbox.getState().received.length
+      queue.length || sent.length || incoming() || inbox.useInbox.getState().received.length
     )
   }
 

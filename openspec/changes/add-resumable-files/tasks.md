@@ -15,3 +15,7 @@
 ## 3. Device verification
 
 - [ ] 3.1 Verify iPhone Safari and Windows downloads, memory limits, interruption, suspension and screen readers on real devices
+
+## 4. Automatic transfers
+
+- [x] 4.1 Verify immediate send, automatic and manual receipt, history opening, and local file actions.

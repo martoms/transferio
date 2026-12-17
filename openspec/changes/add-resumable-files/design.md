@@ -16,11 +16,15 @@ Keep text available during transfers. No upload service, permanent inbox, automa
 
 ## Accept and save
 
-Hold each offer until the recipient chooses a destination or accepts a browser download. Decline or a failed write ends that offer and releases the queue. A canceled picker leaves the choice open. Wait for each batch write before requesting more data. Only acknowledge a disk save after close. Keep just its display metadata. Abort unfinished writes on teardown. A tab reload requires a new destination for any unfinished transfer. For browsers without a picker, request a download once on completion and retain the manual link.
+Automatically accept new offers from the verified tab as browser downloads. Keep the checkbox preference through same-tab recovery. When unchecked, hold each new offer until the recipient chooses a destination or accepts a download. Changing the setting does not override a pending decision. Decline or a failed write ends that offer and releases the queue. A canceled picker leaves the choice open. Wait for each batch write before requesting more data. Only acknowledge a disk save after close. Keep just its display metadata. Abort unfinished writes on teardown. A tab reload requires a new destination for any unfinished transfer. For browsers without a picker, request a download once on completion and retain the manual link.
+
+## Workspace
+
+Choosing or dropping files sends them immediately. Never send unsent selections from an earlier client on reload. A new completed incoming file or message opens closed History on its own tab. Keep an already open tab stable. Opening a file requires a gesture. Use typed media, literal text or PDF previews and keep untrusted active content inert. Use a local file picker to browse the destination where supported. No access to OS paths, automatic launching, or persistence of handles.
 
 ## Refresh
 
-Use a bounded, encrypted browser cache for selected, queued and completed bytes with keys scoped to the original tab. Restore only on a recent reload of a verified session. Remove copies on removal, reset or disconnect. Explicitly surface unavailable copies. A receiver without its partial bytes requests a restart from zero only after authenticated reconnection. Keep the original IDs for receipt reconciliation.
+Use a bounded, encrypted browser cache for queued and completed bytes with keys scoped to the original tab. Restore only on a recent reload of a verified session. Remove copies on removal, reset or disconnect. Explicitly surface unavailable copies. A receiver without its partial bytes requests a restart from zero only after authenticated reconnection. Keep the original IDs for receipt reconciliation.
 
 ## Risks / Trade-offs
 

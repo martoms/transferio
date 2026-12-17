@@ -4,6 +4,7 @@ import { createFiles } from '../../src/files/transfer'
 
 const fixture = () => {
   const files = createFiles(vi.fn())
+  files.inbox.useInbox.setState({ autoAccept: false })
   const packets: Packet[] = []
   files.connect((packet) => packets.push(packet))
   files.receive({ v: 2, type: 'files-ready', active: null })
@@ -15,8 +16,7 @@ test('FILE-002 | no outgoing files or unsolicited reception without matching sup
   const files = createFiles(vi.fn())
   const emit = vi.fn()
   files.connect(emit)
-  files.outbox.stage([new File([], 'empty')])
-  files.outbox.send()
+  files.outbox.send([new File([], 'empty')])
   files.receive({ v: 1, type: 'file-offer', id: crypto.randomUUID(), name: 'ignored', size: 0 })
   expect(files.hasItems()).toBe(false)
   expect(emit).toHaveBeenCalledTimes(1)
@@ -27,14 +27,14 @@ test('FILE-004 | allow large files and reject unsafe offsets', () => {
   const { files, offer, state } = fixture()
   const sample = (size: number) =>
     Object.defineProperty(new File([], 'sample'), 'size', { value: size })
-  files.outbox.stage([
+  files.outbox.send([
     sample(Number.MAX_SAFE_INTEGER + 1),
     sample(2 ** 33),
     sample(bufferThreshold + 1),
     sample(bufferThreshold),
     sample(1),
   ])
-  expect(files.outbox.useOutbox.getState().staged.map((file) => file.size)).toEqual([
+  expect(files.outbox.useOutbox.getState().queue.map((file) => file.size)).toEqual([
     2 ** 33,
     bufferThreshold + 1,
     50 * 1024 ** 2,
@@ -117,7 +117,7 @@ test('FILE-002 | legacy tabs cannot start an automatic transfer', () => {
   files.connect(send)
   expect(send).toHaveBeenCalledWith({ v: 2, type: 'files-ready', active: null })
   files.receive({ v: 1, type: 'files-ready', active: null })
-  files.outbox.stage([new File([], 'sample')])
+  files.outbox.send([new File([], 'sample')])
   files.receive({ v: 1, type: 'file-offer', id: crypto.randomUUID(), name: 'sample', size: 0 })
   expect(files.hasItems()).toBe(false)
 })
@@ -140,3 +140,22 @@ test.each(['write', 'close'] as const)(
     expect(state().received).toHaveLength(0)
   }
 )
+
+test('FILE-012, FILE-013 | only a new completed automatic receipt downloads and opens History', async () => {
+  const show = vi.fn()
+  const download = vi.fn()
+  const files = createFiles(vi.fn(), download, show)
+  const offer = { v: 1, type: 'file-offer', id: crypto.randomUUID(), name: 'test', size: 2 }
+  files.connect(vi.fn())
+  files.receive({ v: 2, type: 'files-ready', active: null })
+  await files.receive(offer)
+  expect(show).not.toHaveBeenCalled()
+  await files.receive({ v: 1, type: 'file-chunk', id: offer.id, offset: 0, data: btoa('ok') })
+  await files.receive(offer)
+  expect(download).toHaveBeenCalledOnce()
+  expect(show).toHaveBeenCalledOnce()
+  files.inbox.useInbox.setState({ autoAccept: false })
+  await files.receive({ ...offer, id: crypto.randomUUID(), size: 0 })
+  expect(files.inbox.useInbox.getState().incoming?.phase).toBe('offered')
+  expect(show).toHaveBeenCalledOnce()
+})

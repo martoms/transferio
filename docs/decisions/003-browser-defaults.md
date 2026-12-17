@@ -13,8 +13,8 @@ These working choices reflect the delegated review of pairing, accessibility and
 
 - Keep each text message within 60,000 UTF-16 code units and 60 KiB including JSON encoding. Leave larger drafts editable. A future change could define chunking if needed.
 - Keep only receipt IDs for removed incoming items until trust ends. An outstanding retry can then receive an acknowledgment without restoring removed content.
-- Stage files locally, send on explicit action, and accept arrivals in the verified tab. A direct save receipt follows stream close. Fallback receipts confirm assembly and the browser handles download requests.
-- Limit small buffered downloads to 100 MiB per tab. Above 50 MiB use disk storage and skip reload caching. Cap received entries and staged plus queued files at 100 each. Retain the latest 100 outgoing results. These counts also bound lists of empty files. Test mobile memory pressure before raising limits.
+- Send on selection or drop. Auto-accept files in a verified tab unless the receiver opts out. Preserve pending manual decisions through reload. A direct save receipt follows stream close. Fallback receipts confirm assembly and the browser handles download requests.
+- Limit small buffered downloads to 100 MiB per tab. Above 50 MiB use disk storage and skip reload caching. Cap received entries and queued files at 100 each. Retain the latest 100 outgoing results. These counts also bound lists of empty files. Test mobile memory pressure before raising limits.
 - Use 32 KiB chunks with up to eight in flight in each direction. This trades throughput for predictable buffering and room for messages. Resume at a receiver-confirmed offset in the same approved session only. See the [file design](../../openspec/changes/add-resumable-files/design.md).
 
 ## Follow-up

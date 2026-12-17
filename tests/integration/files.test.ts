@@ -5,6 +5,7 @@ import { batchSize, chunkSize, type Packet } from '../../src/files/protocol'
 const pair = () => {
   const sender = createFiles(vi.fn())
   const receiver = createFiles(vi.fn())
+  receiver.inbox.useInbox.setState({ autoAccept: false })
   const toSender: Packet[] = []
   const toReceiver: Packet[] = []
   const connect = () => {
@@ -34,9 +35,9 @@ test('FILE-003, FILE-007, FILE-008 | receiver controls resume and remembers a di
   const bytes = new Uint8Array(chunkSize + 9).map((_, i) => i % 256)
   const { outbox } = sender
   const inbox = receiver.inbox.useInbox.getState
-  outbox.stage([new File([bytes], 'sample')])
-  expect(toReceiver).toHaveLength(0)
-  outbox.send()
+  outbox.send([new File([bytes], 'sample')])
+  expect(toReceiver).toHaveLength(1)
+  expect(toReceiver[0].type).toBe('file-offer')
   await advance()
   receiver.receive(toReceiver.shift())
   expect(inbox().incoming?.offset).toBe(chunkSize)
@@ -69,8 +70,7 @@ test('FILE-009 | a read that resolves after reset cannot reach the replacement p
     resolve = done
   })
   vi.spyOn(file, 'slice').mockReturnValue(Object.assign(new Blob(), { arrayBuffer: () => pending }))
-  sender.outbox.stage([file])
-  sender.outbox.send()
+  sender.outbox.send([file])
   receiver.receive(toReceiver.shift())
   await receiver.inbox.accept(sender.outbox.active().id)
   const reading = sender.receive(toSender.shift())
@@ -89,8 +89,7 @@ test('FILE-003 | skip an unreadable source and deliver the next queued file', as
   vi.spyOn(file, 'slice').mockImplementation(() => {
     throw new Error('Unavailable')
   })
-  sender.outbox.stage([file, new File([], 'empty')])
-  sender.outbox.send()
+  sender.outbox.send([file, new File([], 'empty')])
   await advance()
   await advance()
   await advance()
@@ -104,8 +103,7 @@ test('FILE-003 | skip an unreadable source and deliver the next queued file', as
 
 test('FILE-011 | decline releases queue, write once across reconnect, wait for disk close', async () => {
   const { sender, receiver, toReceiver, toSender, restart } = pair()
-  sender.outbox.stage([new File([], 'skip'), new File(['ok'], 'sample')])
-  sender.outbox.send()
+  sender.outbox.send([new File([], 'skip'), new File(['ok'], 'sample')])
   receiver.receive(toReceiver.shift())
   receiver.inbox.decline(sender.outbox.active().id)
   sender.receive(toSender.shift())
@@ -142,8 +140,7 @@ test('FILE-011 | decline releases queue, write once across reconnect, wait for d
 test('FILE-007, FILE-011 | resume a partial disk batch and commit exactly the offered bytes', async () => {
   const { sender, receiver, toReceiver, toSender, restart } = pair()
   const bytes = new Uint8Array(batchSize + 9).map((_, i) => i % 251)
-  sender.outbox.stage([new File([bytes], 'sample')])
-  sender.outbox.send()
+  sender.outbox.send([new File([bytes], 'sample')])
   receiver.receive(toReceiver.shift())
   const writes: BlobPart[] = []
   const read = vi.fn()
@@ -178,6 +175,24 @@ test('FILE-007, FILE-011 | resume a partial disk batch and commit exactly the of
   expect(new Uint8Array(output).every((value, i) => value === bytes[i])).toBe(true)
   expect(read).not.toHaveBeenCalled()
   expect(sender.outbox.useOutbox.getState().sent[0].delivered).toBe(true)
+  sender.reset()
+  receiver.reset()
+})
+
+test('FILE-001, FILE-012 | picking again appends behind the active offer and downloads in order', async () => {
+  const { sender, receiver, toReceiver, toSender } = pair()
+  receiver.inbox.useInbox.setState({ autoAccept: true })
+  sender.outbox.send([new File(['first'], 'one')])
+  sender.outbox.send([new File(['next'], 'two')])
+  expect(toReceiver).toHaveLength(1)
+  for (let i = 0; i < 4; i++) {
+    await receiver.receive(toReceiver.shift())
+    await sender.receive(toSender.shift())
+  }
+  expect(
+    await Promise.all(receiver.inbox.useInbox.getState().received.map((item) => item.blob?.text()))
+  ).toEqual(['next', 'first'])
+  expect(sender.outbox.useOutbox.getState().sent.every((item) => item.delivered)).toBe(true)
   sender.reset()
   receiver.reset()
 })

@@ -8,17 +8,17 @@ Send text and files directly between two browsers. Scan the QR code with your ph
 
 ![Transferio's dark desktop home screen with its text and file sharing headline, QR code and manual pairing controls](docs/screenshots/pairing.png)
 
-**Confirm, send and review.** Verify the connection on your phone, send a message and check its receipt, or review selected files before sending.
+**Confirm and share.** Verify the connection on your phone, check message receipts and choose how to receive files.
 
 <p>
   <a href="docs/screenshots/verify.png"><img width="32%" src="docs/screenshots/verify.png" alt="Compare six digits and confirm on the phone" /></a>
   <a href="docs/screenshots/messages.png"><img width="32%" src="docs/screenshots/messages.png" alt="A delivered message in the Text tab of Transfer history" /></a>
-  <a href="docs/screenshots/review.png"><img width="32%" src="docs/screenshots/review.png" alt="Review file names and sizes and remove an item before sending" /></a>
+  <a href="docs/screenshots/review.png"><img width="32%" src="docs/screenshots/review.png" alt="Choose files to send immediately and adjust automatic acceptance" /></a>
 </p>
 
-**Receive and save.** Accept an incoming file and choose where to save it. Open History to see saved files and copy messages.
+**Receive and save.** History opens when a file or message arrives. Click a filename to view the file or the folder icon to locate it.
 
-![Transfer history showing saved files, an image thumbnail and separate file and text counts](docs/screenshots/transfers.png)
+![Transfer history showing received files, an image thumbnail and separate file and text counts](docs/screenshots/transfers.png)
 
 ## Try it locally
 
@@ -28,16 +28,18 @@ Development uses in-memory signaling. A phone needs a trusted HTTPS origin. The 
 
 ## Share files
 
-Use two current tabs. **Files** opens first. Drop files or choose them, review the list and select **Send files**. Switch to **Text** without losing your selection. Open **History** for file results and messages. Update older tabs to enable file sharing.
+Use two current tabs. **Files** opens first. Choose or drop files to send them immediately. Switch to **Text** to write a message. History opens on the first new arrival and stays on your selected tab if already open.
 
-Choose **Accept and save** and pick a destination for each incoming file. Transferio writes as it receives. **Decline** skips to the next offer. In browsers without a save picker, **Accept and download** requests a download after receipt. Check your browser’s downloads and use **Save file** in History if needed. Removing a history entry leaves saved copies on disk.
+**Auto-accept transfers** starts checked. You can turn it off during verification or while connected. Automatic receipt requests a browser download. Check Downloads and use **Save file** in History if a browser blocks a download. With automatic receipt off, choose **Accept and save** for a direct write, **Accept and download** in browsers without a save picker, or **Decline**. Enabling automatic receipt leaves a pending manual decision intact, even across a same-tab refresh.
+
+Click a filename or thumbnail to preview supported media and text locally. Use the PDF viewer link for PDFs. Other formats need a compatible app. The folder icon opens a browser file picker near the chosen destination or Downloads when supported. Browser settings can change the actual download location. For sent items or direct saves after refresh, locate the file manually. File picker selections here stay local. Removing an entry leaves saved copies on disk.
 
 There is no fixed transfer size limit. Free space and browser quotas apply. Keep both tabs open. Files over 50 MiB skip refresh recovery and large browser downloads need temporary local disk space. Each tab can hold 100 received entries and buffer up to 100 MiB of small downloads. Remove an entry to release space.
 
 ## Reconnect or start over
 
 - Keep both tabs open during network interruptions. Transfers resume from the last byte the receiver accepted.
-- Refreshing a connected tab tries to restore messages, drafts, selections and downloads. The browsers verify the original connection again before sending. Refreshing the receiving tab can restart an unfinished file from the beginning.
+- Refreshing a connected tab tries to restore messages, drafts, queued files and downloads. The browsers verify the original connection again before sending. Refreshing the receiving tab can restart an unfinished file from the beginning.
 - **Disconnect** ends the session and discards unfinished transfers. You can still copy messages and save completed files until you leave.
 - **Start over** asks before disconnecting and clearing this tab. It creates a new invitation. Copies saved to disk and the other device’s completed items stay there.
 

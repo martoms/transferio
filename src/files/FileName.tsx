@@ -61,21 +61,49 @@ const Preview = ({ name, source }: { name: string; source?: Blob }) => {
   )
 }
 
-export const FileName = memo(({ file, source }: { file: FileInfo; source?: Blob }) => (
-  <div className="file-name">
-    <Preview name={file.name} source={source} />
-    <Tooltip.Provider delayDuration={300}>
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <bdi tabIndex={0}>{file.name}</bdi>
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Content className="name-tip" sideOffset={6} collisionPadding={12}>
-            <bdi>{file.name}</bdi>
-          </Tooltip.Content>
-        </Tooltip.Portal>
-      </Tooltip.Root>
-    </Tooltip.Provider>
-    <span>{sizeLabel(file.size)}</span>
-  </div>
-))
+export const FileName = memo(
+  ({
+    file,
+    source,
+    onOpen,
+  }: {
+    file: FileInfo
+    source?: Blob
+    onOpen?: (target: HTMLButtonElement) => void
+  }) => {
+    const content = (
+      <>
+        <Preview name={file.name} source={source} />
+        <bdi>{file.name}</bdi>
+        <span>{sizeLabel(file.size)}</span>
+      </>
+    )
+    return (
+      <Tooltip.Provider delayDuration={300}>
+        <Tooltip.Root>
+          <Tooltip.Trigger asChild>
+            {onOpen ? (
+              <button
+                type="button"
+                className="file-name"
+                aria-label={'Open file ' + file.name}
+                onClick={(e) => onOpen(e.currentTarget)}
+              >
+                {content}
+              </button>
+            ) : (
+              <div className="file-name" tabIndex={0}>
+                {content}
+              </div>
+            )}
+          </Tooltip.Trigger>
+          <Tooltip.Portal>
+            <Tooltip.Content className="name-tip" sideOffset={6} collisionPadding={12}>
+              <bdi>{file.name}</bdi>
+            </Tooltip.Content>
+          </Tooltip.Portal>
+        </Tooltip.Root>
+      </Tooltip.Provider>
+    )
+  }
+)

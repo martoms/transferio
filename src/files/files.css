@@ -21,15 +21,6 @@
   color: var(--error);
   margin-top: 0.5rem;
 }
-.staged {
-  background: var(--soft);
-  border-radius: 1rem;
-  margin-block: 0.75rem;
-  padding: 0.25rem 1rem 0.75rem;
-}
-.staged .row {
-  padding-top: 0.75rem;
-}
 .file-row,
 .file-name,
 .file-actions,
@@ -107,9 +98,33 @@
 .files .file-actions strong {
   color: var(--strong);
 }
-.staged {
-  max-height: 55vh;
-  overflow: auto;
+.auto-accept {
+  font-size: 0.875rem;
+  text-align: left;
+}
+.auto-accept label {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  cursor: pointer;
+  min-height: 3rem;
+}
+.auto-accept input {
+  accent-color: var(--accent);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+.auto-accept p {
+  padding-left: 1.875rem;
+}
+.composer .auto-accept {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.5rem;
+  margin-top: 1.25rem;
 }
 
 .file-name bdi {
@@ -146,4 +161,55 @@
     overflow: visible;
     flex: 1 1 55%;
   }
+}
+
+button.file-name {
+  cursor: pointer;
+  text-align: left;
+  min-height: 3rem;
+  border-radius: 0.5rem;
+}
+button.file-name bdi {
+  cursor: pointer;
+  color: var(--strong);
+}
+button.file-name:is(:hover, :focus-visible) bdi {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.sheet .file-row > .button {
+  min-width: 3rem;
+  min-height: 3rem;
+}
+.sheet .file-actions {
+  margin-top: 0.375rem;
+}
+.file-view {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(46rem, 100% - 2rem);
+  height: fit-content;
+  max-height: 90dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.file-view .row {
+  margin-bottom: 1rem;
+}
+.file-view h2 {
+  flex: 1;
+  font-size: 1.125rem;
+}
+.file-view :is(img, video, audio) {
+  max-height: 68dvh;
+  max-width: 100%;
+  margin: auto;
+}
+.file-view pre {
+  white-space: pre-wrap;
 }

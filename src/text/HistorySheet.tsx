@@ -4,10 +4,11 @@ import { files, useSession } from '../pairing/session'
 import { Button } from '../ui/Button'
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from '../ui/Sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/Tabs'
-import { history } from './history'
+import { history, usePanel } from './history'
 import { Transcript } from './Transcript'
 
 export const HistorySheet = () => {
+  const section = usePanel((s) => s.section)
   const received = files.inbox.useInbox((s) => s.received.length)
   const sent = files.outbox.useOutbox((s) => s.sent.length)
   const count = received + sent
@@ -15,7 +16,12 @@ export const HistorySheet = () => {
   const offered = files.inbox.useInbox((s) => s.incoming?.phase === 'offered')
   const { status, noticeId } = useSession()
   return (
-    <Sheet>
+    <Sheet
+      open={!!section}
+      onOpenChange={(open) =>
+        usePanel.setState({ section: open ? (count || !texts ? 'files' : 'text') : undefined })
+      }
+    >
       <SheetTrigger asChild>
         <Button
           variant="outline"
@@ -33,7 +39,7 @@ export const HistorySheet = () => {
             <Button>Review incoming file</Button>
           </SheetClose>
         )}
-        <Tabs defaultValue={count || !texts ? 'files' : 'text'}>
+        <Tabs defaultValue={section}>
           <TabsList aria-label="History">
             <TabsTrigger value="files">
               <Files aria-hidden="true" />
