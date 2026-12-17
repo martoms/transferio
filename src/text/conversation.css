@@ -7,7 +7,7 @@
   font-size: 1.875rem;
   margin: 0;
 }
-.composer {
+.panel.composer {
   padding: 1.5rem;
   margin: 1.5rem 0;
 }
@@ -62,13 +62,114 @@
   gap: 0.5rem;
 }
 @media (max-width: 40rem) {
-  .composer {
+  .panel.composer {
     padding: 1rem;
   }
-  .composer .button {
+  .composer-tools > .button {
     flex: auto;
   }
   .conversation h1 {
     font-size: 1.5rem;
+  }
+}
+
+.tabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-radius: 0.875rem;
+  background: var(--canvas);
+  border: 1px solid var(--rule);
+  padding: 0.25rem;
+  max-width: 100%;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.25rem;
+  flex: auto;
+  color: var(--muted);
+}
+.tab:hover {
+  color: var(--strong);
+}
+.tab[data-state='active'] {
+  background: var(--soft);
+  color: var(--strong);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.count {
+  background: var(--soft);
+  color: var(--strong);
+  border-radius: 2rem;
+  min-width: 1.5rem;
+  padding: 0.1rem 0.375rem;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-overlay,
+.sheet {
+  position: fixed;
+  inset: 0;
+}
+.sheet-overlay {
+  background: var(--veil);
+}
+.sheet {
+  left: auto;
+  width: min(100%, 30rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  background: var(--paper);
+  padding: clamp(16px, 5vw, 2rem);
+  padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.sheet > .row h2 {
+  font-size: 1.5rem;
+}
+.sheet h3,
+.sheet .transcript h2 {
+  font-weight: 620;
+  font-size: 1.0625rem;
+  letter-spacing: normal;
+}
+.sheet-status {
+  font-size: 0.9375rem;
+  color: var(--strong);
+}
+.sheet [role='tabpanel'],
+.composer [role='tabpanel'] {
+  margin: 1.25rem 0 0;
+}
+.sheet h3:not(:first-child) {
+  margin-top: 2rem;
+}
+.sheet .files > p {
+  margin-top: 0.75rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[data-state='open'] {
+    animation: reveal-sheet 180ms ease-out;
+  }
+  @keyframes reveal-sheet {
+    from {
+      transform: translateX(100%);
+    }
+  }
+}
+@media (max-width: 33rem) {
+  .composer-tools .tabs-list {
+    width: 100%;
+  }
+  .composer-tools {
+    gap: 0.75rem;
+  }
+  .tab {
+    padding-inline: 0.5rem;
   }
 }

@@ -12,13 +12,13 @@ Send text and files directly between two browsers. Scan the QR code with your ph
 
 <p>
   <a href="docs/screenshots/verify.png"><img width="32%" src="docs/screenshots/verify.png" alt="Compare six digits and confirm on the phone" /></a>
-  <a href="docs/screenshots/messages.png"><img width="32%" src="docs/screenshots/messages.png" alt="A delivered message and an unsent draft in the light theme" /></a>
+  <a href="docs/screenshots/messages.png"><img width="32%" src="docs/screenshots/messages.png" alt="A delivered message in the Text tab of Transfer history" /></a>
   <a href="docs/screenshots/review.png"><img width="32%" src="docs/screenshots/review.png" alt="Review file names and sizes and remove an item before sending" /></a>
 </p>
 
-**Receive and save.** Copy a message, track a transfer and save a completed file while the next one arrives.
+**Receive and save.** Accept an incoming file and choose where to save it. Open History to see saved files and copy messages.
 
-![A desktop browser showing a received message, a completed download and a file in progress](docs/screenshots/transfers.png)
+![Transfer history showing saved files, an image thumbnail and separate file and text counts](docs/screenshots/transfers.png)
 
 ## Try it locally
 
@@ -28,9 +28,11 @@ Development uses in-memory signaling. A phone needs a trusted HTTPS origin. The 
 
 ## Share files
 
-Pair two current tabs, choose one or more files and review the selection. Only **Send files** sends them. Text and Ctrl+Enter work independently. A peer running the older text-only version needs to update and pair again to use files.
+Use two current tabs. **Files** opens first. Drop files or choose them, review the list and select **Send files**. Switch to **Text** without losing your selection. Open **History** for file results and messages. Update older tabs to enable file sharing.
 
-Each file can be up to 50 MiB. The recipient can hold 100 MiB or 100 files in a tab. **Save file** requests a local download. **Remove from Transferio** frees space and lets a paused queue continue.
+Choose **Accept and save** and pick a destination for each incoming file. Transferio writes as it receives. **Decline** skips to the next offer. In browsers without a save picker, **Accept and download** requests a download after receipt. Check your browser’s downloads and use **Save file** in History if needed. Removing a history entry leaves saved copies on disk.
+
+There is no fixed transfer size limit. Free space and browser quotas apply. Keep both tabs open. Files over 50 MiB skip refresh recovery and large browser downloads need temporary local disk space. Each tab can hold 100 received entries and buffer up to 100 MiB of small downloads. Remove an entry to release space.
 
 ## Reconnect or start over
 

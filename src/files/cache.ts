@@ -1,5 +1,5 @@
 import { decode, fresh } from '../pairing/crypto'
-import { capacity, slots } from './protocol'
+import { bufferThreshold, capacity, slots } from './protocol'
 
 // Only opaque IDs and ciphertext cross into origin-wide storage. The key lives
 // in this page until a verified tab hands it to its replacement on reload.
@@ -53,7 +53,13 @@ export const eligible = (blobs: Blob[]) => {
   const kept = new Set<Blob>()
   let size = 0
   for (const blob of blobs) {
-    if (kept.has(blob) || size + blob.size > 2 * capacity || kept.size >= 2 * slots) continue
+    if (
+      blob.size > bufferThreshold ||
+      kept.has(blob) ||
+      size + blob.size > 2 * capacity ||
+      kept.size >= 2 * slots
+    )
+      continue
     size += blob.size
     kept.add(blob)
   }

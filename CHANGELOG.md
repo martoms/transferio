@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.0.0] - 2026-12-17
+
+Transferio now asks you to accept each file before the transfer begins. Choose where to save it and the browser writes it as it arrives.
+
+### Added
+
+- Open **Files** by default. Drop files or choose them, review your selection and send. Switch to **Text** without losing a draft or a selection.
+- Accept or decline each incoming file. Browsers with a save picker can write directly to a chosen destination. Other browsers request a download after acceptance and keep a manual save option in **History**.
+- Open the right-hand **History** panel for file and message counts, delivery results, media previews and file-type icons. Hover over or focus a filename to see it in full.
+- Share a public homepage preview with Transferio’s logo and device illustration. The homepage now includes search metadata, structured data and a sitemap.
+
+### Changed
+
+- Removed the fixed 50 MiB transfer limit. Send up to eight chunks per request to reduce network round trips. Interrupted connections can resume within a batch.
+- Updated the screenshot guide for sending, accepting and reviewing transfers.
+
+### Known limitations
+
+- Use the new version on both devices for file sharing. Keep both tabs open and stay on a network that permits direct communication. Initial pairing and reconnection still need signaling.
+- Free disk space, browser storage quotas and download permissions apply. Files over 50 MiB skip refresh recovery. Large fallback downloads use temporary browser storage. Check that the download finished before removing it from History.
+- History retains up to 100 received entries. Buffered smaller downloads share a 100 MiB budget. Removing an entry leaves separately saved files on disk.
+- Media previews depend on browser format support. After refresh, direct saves keep their history details without retaining access to the saved file.
+
 ## [0.2.0] - Pre-Release - 2026-12-17
 
 Transferio now sends files alongside text and reconnects verified devices after a browser refresh.

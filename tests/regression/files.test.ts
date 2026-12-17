@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { createFiles } from '../../src/files/transfer'
-import { chunkSize, maxFile } from '../../src/files/protocol'
+import { batchSize, chunkSize, bufferThreshold } from '../../src/files/protocol'
 import { eligible } from '../../src/files/cache'
 
 test('FILE-009 | prioritize received files when a full reload cache changes', () => {
-  const mock = () => ({ size: maxFile }) as Blob
+  const mock = () => ({ size: bufferThreshold }) as Blob
   const queued = Array.from({ length: 4 }, mock)
   const received = [mock(), mock()]
   expect(eligible(queued).size).toBe(4)
@@ -17,16 +17,16 @@ test('FILE-009 | prioritize received files when a full reload cache changes', ()
 test('FILE-007 | restart at zero only after a receiver loses partial bytes on reload', async () => {
   const send = vi.fn()
   const files = createFiles(vi.fn())
-  const ready = { v: 1, type: 'files-ready', active: null }
+  const ready = { v: 2, type: 'files-ready', active: null }
   files.connect(send)
   files.receive(ready)
-  files.outbox.stage([new File([new Uint8Array(3 * chunkSize)], 'sample')])
+  files.outbox.stage([new File([new Uint8Array(2 * batchSize + chunkSize)], 'sample')])
   files.outbox.send()
   const id = files.outbox.active().id
   const next = (offset: number) => files.receive({ v: 1, type: 'file-next', id, offset })
   await next(0)
-  await next(chunkSize)
-  await next(2 * chunkSize)
+  await next(batchSize)
+  await next(2 * batchSize)
   send.mockClear()
   await next(0)
   expect(send).not.toHaveBeenCalled()
@@ -34,7 +34,8 @@ test('FILE-007 | restart at zero only after a receiver loses partial bytes on re
   files.connect(send)
   files.receive(ready)
   await next(0)
-  expect(send).toHaveBeenLastCalledWith(
+  expect(send).toHaveBeenNthCalledWith(
+    3,
     expect.objectContaining({ type: 'file-chunk', id, offset: 0 })
   )
   files.reset()
@@ -45,6 +46,7 @@ test('FILE-008 | refresh retains the receipt for a removed download', () => {
   const send = vi.fn()
   const offer = { id: crypto.randomUUID(), name: 'sample', size: 0 }
   files.inbox.offer(offer)
+  void files.inbox.accept(offer.id)
   files.inbox.remove(offer.id)
   const restored = createFiles(vi.fn())
   restored.inbox.restore([], files.inbox.completedIds())
@@ -59,10 +61,33 @@ test('FILE-009 | a stopped offer clears the waiting state and announces the inte
   const files = createFiles(notify)
   const id = crypto.randomUUID()
   files.connect(vi.fn())
-  files.receive({ v: 1, type: 'files-ready', active: null })
+  files.receive({ v: 2, type: 'files-ready', active: null })
   files.receive({ v: 1, type: 'file-offer', id, name: 'sample', size: 1 })
   expect(files.inbox.useInbox.getState().incoming?.id).toBe(id)
   files.receive({ v: 1, type: 'file-stop', id })
   expect(files.hasItems()).toBe(false)
   expect(notify).toHaveBeenLastCalledWith('The other device stopped sending this file.')
+})
+
+test('FILE-011 | preserve a lost decline and abort a stale destination after reset', async () => {
+  const files = createFiles(vi.fn())
+  const send = vi.fn()
+  files.connect(send)
+  const offer = { id: crypto.randomUUID(), name: 'sample', size: 0 }
+  files.inbox.offer(offer)
+  files.inbox.decline(offer.id)
+  const declined = files.inbox.skippedIds()
+  files.inbox.restore([], [], declined)
+  files.inbox.offer(offer)
+  expect(send).toHaveBeenLastCalledWith({ v: 1, type: 'file-skip', id: offer.id })
+  expect(files.hasItems()).toBe(false)
+  files.reset()
+  files.inbox.offer(offer)
+  const stream = { write: vi.fn(), close: vi.fn(), abort: vi.fn().mockResolvedValue(undefined) }
+  const pending = files.inbox.accept(offer.id, async () => ({ name: 'sample', stream }))
+  files.reset()
+  await pending
+  expect(stream.abort).toHaveBeenCalledOnce()
+  expect(stream.close).not.toHaveBeenCalled()
+  expect(files.hasItems()).toBe(false)
 })

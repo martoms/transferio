@@ -20,8 +20,8 @@
   {
     "id": "FILE-004",
     "capability": "file-transfer",
-    "scenario": "Skip oversized selections",
-    "check": "Stage the exact limit, one byte over and a small file. Reject oversized remote offers too."
+    "scenario": "Transfer large selections",
+    "check": "Exercise sizes beyond 50 MiB and 4 GiB, safe integer validation and limited storage."
   },
   {
     "id": "FILE-005",
@@ -58,5 +58,11 @@
     "capability": "file-transfer",
     "scenario": "Accessible file controls",
     "check": "Exercise keyboard controls, long names and status changes at 320 CSS pixels and check real screen readers."
+  },
+  {
+    "id": "FILE-011",
+    "capability": "file-transfer",
+    "scenario": "Accept and save",
+    "check": "Check consent before bytes, cancellation, decline, failed writes, close before receipt, automatic download and saved metadata."
   }
 ]

@@ -1,3 +1,4 @@
+import { requestDownload } from '../files/destination'
 import { create } from 'zustand'
 import { createFiles } from '../files/transfer'
 import { fileCheckpoint } from '../files/checkpoint'
@@ -35,7 +36,7 @@ const set = useSession.setState
 const showCacheStatus = (cacheStatus: CacheStatus) => set({ cacheStatus })
 export const announce = (status: string) =>
   set((s) => ({ status, noticeId: (s.noticeId ?? 0) + 1 }))
-export const files = createFiles(announce)
+export const files = createFiles(announce, requestDownload)
 type Transport = ReturnType<typeof handshake>
 type Pair = {
   role: Role

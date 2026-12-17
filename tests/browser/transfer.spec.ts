@@ -1,3 +1,4 @@
+import { textTab, openHistory, closeHistory } from './activity'
 import { expect, test } from '@playwright/test'
 import jsQR from 'jsqr'
 import { PNG } from 'pngjs'
@@ -57,18 +58,23 @@ test('PAIR-001, PAIR-004, TEXT-001 and TEXT-004 | scan, confirm on phone and cop
     await expect(tab.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0)
   }
   await guest.getByRole('button', { name: 'Codes match' }).click()
+  await textTab(host)
   await expect(host.getByLabel('Message', { exact: true })).toBeVisible()
   expect(setupCalls).toBeGreaterThan(0)
   const calls = setupCalls
   for (const tab of [host, guest]) await tab.route('**/api/signal', (route) => route.abort())
-  await host.getByLabel('Message').fill(message)
+  await host.getByLabel('Message', { exact: true }).fill(message)
+  await openHistory(guest, 'Text')
   await expect(guest.locator('pre')).toHaveCount(0)
   await host.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(guest.locator('pre')).toHaveJSProperty('textContent', message)
+  await openHistory(host, 'Text')
   await expect(host.getByText('Delivered', { exact: true })).toBeVisible()
   expect(await guest.locator('body').getAttribute('data-copied')).toBeNull()
   await guest.getByRole('button', { name: 'Copy', exact: true }).click()
   expect((await guest.locator('body').getAttribute('data-copied')) === message).toBe(true)
+  await closeHistory(guest)
+  await textTab(guest)
   await guest.getByLabel('Message', { exact: true }).fill(reverse)
   await guest.getByLabel('Message', { exact: true }).press('Control+Enter')
   await expect(host.locator('pre').first()).toHaveJSProperty('textContent', reverse)
@@ -82,6 +88,7 @@ test('PAIR-001, PAIR-004, TEXT-001 and TEXT-004 | scan, confirm on phone and cop
         Object.keys(localStorage).join(',') === 'transferio.theme' && sessionStorage.length === 0
     )
   ).toBe(true)
+  await openHistory(guest, 'Text')
   await guest.setViewportSize({ width: 320, height: 720 })
   expect(
     await guest
@@ -106,14 +113,17 @@ test('PAIR-001, PAIR-004, TEXT-001 and TEXT-004 | scan, confirm on phone and cop
     await host.getByRole('button', { name: label, exact: true }).first().click()
     await expect(host.locator('pre')).toHaveCount(2)
   }
+  await closeHistory(host)
   await host.getByRole('button', { name: 'Disconnect' }).click()
   await expect(guest.getByRole('heading', { name: 'Connection ended' })).toBeVisible()
+  await openHistory(guest, 'Text')
   await guest.getByRole('button', { name: 'Copy', exact: true }).first().click()
   expect((await guest.locator('body').getAttribute('data-copied')) === reverse).toBe(true)
   await guest.getByRole('button', { name: 'Copy', exact: true }).last().click()
   expect((await guest.locator('body').getAttribute('data-copied')) === message).toBe(true)
   host.once('dialog', (dialog) => dialog.dismiss())
   await host.getByRole('button', { name: 'New pairing' }).click()
+  await openHistory(host, 'Text')
   await expect(host.locator('pre')).toHaveCount(2)
   host.once('dialog', (dialog) => dialog.accept())
   await host.getByRole('button', { name: 'Remove', exact: true }).first().click()

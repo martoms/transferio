@@ -66,3 +66,84 @@
   min-width: 4rem;
   max-width: 100%;
 }
+
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(1.5rem, 5vw, 3rem) 0.75rem;
+  border: 1.5px dashed var(--border);
+  border-radius: 1rem;
+  background: var(--canvas);
+}
+.drop-zone > svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  stroke-width: 1.6;
+  color: var(--accent);
+  margin-bottom: 0.75rem;
+}
+.drop-zone strong {
+  font-size: 1.125rem;
+  font-weight: 620;
+}
+.drop-zone .button {
+  margin-top: 1.25rem;
+}
+.drop-zone[data-dragging='true'],
+.active-transfers .offer {
+  background: var(--soft);
+  border-color: var(--accent);
+}
+.active-transfers .offer {
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid var(--accent);
+}
+.offer .file-name {
+  margin: 0.5rem 0;
+}
+.files .file-actions strong {
+  color: var(--strong);
+}
+.staged {
+  max-height: 55vh;
+  overflow: auto;
+}
+
+.file-name bdi {
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  cursor: help;
+}
+.file-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.file-icon img,
+.file-icon video {
+  width: 3rem;
+  height: 3rem;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+.name-tip {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  max-width: min(26rem, var(--radix-tooltip-content-available-width));
+  overflow-wrap: anywhere;
+  color: var(--paper);
+  background: var(--ink);
+  font-size: 0.875rem;
+}
+@media (max-width: 24rem) {
+  .file-name bdi {
+    white-space: normal;
+    overflow: visible;
+    flex: 1 1 55%;
+  }
+}

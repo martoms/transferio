@@ -7,7 +7,7 @@ Moving a photo or a PDF between a phone and a PC should use the same verified co
 ## What Changes
 
 - Select multiple files, review them locally and send deliberately in either direction.
-- Accept files on the verified tab, show progress and allow explicit local saving and removal.
+- Require per-file acceptance. Stream to a chosen destination or request a browser download, then show results in history.
 - Bound memory, pause when full and resume from the receiver's confirmed position after reconnection.
 
 ## Capabilities
@@ -22,4 +22,4 @@ None. Keep pairing, text and clipboard behavior independent.
 
 ## Impact
 
-Use the existing encrypted channel. Support a short, tab-local handoff across reload. No server payloads, persistent inbox, automatic downloads or directory sharing. Offline pairing via a Windows helper needs a separate trust and distribution design.
+Use the existing encrypted channel. Support a short, tab-local handoff across reload. No server payloads, persistent inbox, unsolicited downloads or directory sharing. Offline pairing via a Windows helper needs a separate trust and distribution design.

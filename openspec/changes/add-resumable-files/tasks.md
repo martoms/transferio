@@ -10,6 +10,8 @@
 - [x] 2.2 Verify both directions, download bytes, recovery and local discard in Chromium
 - [x] 2.3 Review privacy, update guides and run the serial checks
 
+- [x] 2.4 Verify consent, disk writes, fallback downloads, drop zone, tabs and dismissible history
+
 ## 3. Device verification
 
 - [ ] 3.1 Verify iPhone Safari and Windows downloads, memory limits, interruption, suspension and screen readers on real devices

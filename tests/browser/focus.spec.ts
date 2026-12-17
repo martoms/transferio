@@ -1,3 +1,4 @@
+import { textTab, openHistory, closeHistory } from './activity'
 import { expect, test } from '@playwright/test'
 import { confirmCode } from './confirm'
 
@@ -30,17 +31,22 @@ test('A11Y-001, A11Y-003, TEXT-005 | repeat copies, keyboard recovery and scoped
   await guest.getByRole('button', { name: 'Join', exact: true }).press('Enter')
   await confirmCode(page, guest)
   const text = '  synthetic\n  manual 🪴'
+  await textTab(page)
   const editor = page.getByLabel('Message', { exact: true })
   await editor.fill(text)
   await editor.press('Control+Enter')
+  await openHistory(guest, 'Text')
+  await openHistory(page, 'Text')
   await expect(guest.locator('pre')).toHaveCount(1)
   const retry = page.getByRole('button', { name: 'Retry' })
   await retry.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByText('Delivered', { exact: true })).toBeVisible()
   const retainedAfterRetry = await page.evaluate(() => document.activeElement !== document.body)
+  await closeHistory(page)
   await editor.fill('second sample')
   await editor.press('Control+Enter')
+  await openHistory(page, 'Text')
   await expect(page.getByText('Delivered', { exact: true })).toHaveCount(2)
   const copies = page.getByRole('button', { name: 'Copy', exact: true })
   await copies.first().press('Enter')
@@ -77,6 +83,7 @@ test('A11Y-001, A11Y-003, TEXT-005 | repeat copies, keyboard recovery and scoped
     scopedSelection: true,
   })
   expect(repeated).toBe('yes')
+  await closeHistory(page)
   await page.getByRole('button', { name: 'Disconnect' }).click()
   page.once('dialog', (d) => d.accept())
   await page.getByRole('button', { name: 'New pairing' }).click()

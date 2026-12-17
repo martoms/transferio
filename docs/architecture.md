@@ -10,7 +10,7 @@ The workspace runs ESLint, Prettier and three Vitest suites through [the same or
 
 ## Browser workspace
 
-Vite builds the root `index.html`. The React entry point is `src/main.tsx`. The shared workspace renders help, a live status region and theme controls. Only the theme preference belongs in local storage. The Vite configuration disables automatic environment file loading. Run `pnpm dev` for development and `pnpm build` for the static client.
+Vite builds the root `index.html`. Its canonical URL, WebApplication data and social metadata use the public homepage. Keep `public/sitemap.xml`, `robots.txt` and `transferio-preview.png` free of pairing data. The React entry point is `src/main.tsx`. The shared workspace renders help, a live status region and theme controls. Only the theme preference belongs in local storage. The Vite configuration disables automatic environment file loading. Run `pnpm dev` for development and `pnpm build` for the static client.
 
 ## Verified connection
 
@@ -38,13 +38,13 @@ Local removal and clearing erase the text but leave receipt IDs until disconnect
 
 ## File protocol
 
-The [file change](../openspec/changes/add-resumable-files/design.md) adds an in-memory transfer engine under `src/files`. The session connects it only after mutual verification and suspends it before replacing a channel. A peer that never advertises support can still exchange text. A failed file write triggers authenticated recovery. The active ID in the new capability exchange lets the receiver drop an abandoned partial transfer even if the old channel lost a stop record.
+The [file change](../openspec/changes/add-resumable-files/design.md) adds a transfer engine under `src/files`. The session connects it only after mutual verification and suspends it before replacing a channel. A peer that never advertises support can still exchange text. A failed file write triggers authenticated recovery. The active ID in the new capability exchange lets the receiver drop an abandoned partial transfer even if the old channel lost a stop record.
 
-- `transfer.ts` dispatches validated records by direction. `outbox.ts` keeps local selections separate from the sending queue. Only the active offer exposes a name and size to the peer. Each request reads one 32 KiB slice, encoded as base64 within a bounded JSON record. No file bytes enter the server API.
-- `inbox.ts` accepts one offer at a time, checking the entire size against 100 MiB and 100 retained downloads. The first over-limit offer waits for local removal. Only the exact next slice advances the offset. A receipt confirms assembly in the tab.
+- `transfer.ts` dispatches validated records by direction. `outbox.ts` keeps local selections separate from the sending queue. Only the active offer exposes a name and size to the peer. Each request reads up to eight 32 KiB slices in a batch. Send bounded base64 JSON records and resume from the validated offset within that batch. No file bytes enter the server API.
+- `inbox.ts` waits for consent per file. The version 2 capability gates both directions. Disk saves write one batch at a time and confirm after close. Track only saved metadata across reload. The live tab can show a local preview. Buffered downloads count against 100 MiB, with 100 total received entries.
 - A recovered peer repeats the outstanding offer. A repeated completed ID gets a receipt even after removal. Ending trust invalidates outstanding reads, drops partial files, selections and IDs, and retains finished items. Reset also drops the finished items. The limits apply to file payloads, not total browser memory.
 
-`Picker.tsx` clears the native selection after staging and separates Send files from text submission. `Panel.tsx` exposes completed files through download links backed by opaque binary Blobs. Each mounted download owns one object URL and revokes it on removal or teardown. Saving leaves the item in place. Replacing a pairing or ending unfinished transfers asks for confirmation. Remote termination cannot be canceled.
+`Picker.tsx` stages picker and drop input. Active offers remain in the workspace. `HistorySheet.tsx` combines the transcript and file results using Radix tabs and a dialog. The fallback requests a download on completion and offers a manual link. Files above 50 MiB skip encrypted reload caching. For large fallback downloads, `temporary.ts` writes to a private browser file with a random name. This staging area is separate from the encrypted reload cache. Removal or reset requests deletion. App startup checks for orphaned files using Web Locks.
 
 ## Boundaries
 

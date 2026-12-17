@@ -74,8 +74,8 @@ const Help = () => {
             the other screen. The computer connects automatically.
           </li>
           <li>
-            Send text or choose files and review them before selecting Send files. Each file can be
-            up to 50 MiB. Copy messages and save files before leaving the page.
+            Drop or choose files, then select Send files. Accept each file on the receiving device.
+            Select Text to write a message. Open History to copy messages or retry downloads.
           </li>
         </ol>
         <p>

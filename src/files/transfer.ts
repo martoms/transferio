@@ -2,10 +2,10 @@ import { createInbox } from './inbox'
 import { createOutbox } from './outbox'
 import { parse, type Notify, type Packet } from './protocol'
 
-export const createFiles = (notify: Notify) => {
+export const createFiles = (notify: Notify, download?: (blob: Blob, name: string) => void) => {
   let write: ((packet: Packet) => void) | undefined
   const emit = (packet: Packet) => write?.(packet)
-  const inbox = createInbox(emit, notify)
+  const inbox = createInbox(emit, notify, download)
   const outbox = createOutbox(emit, notify)
   const incoming = () => inbox.useInbox.getState().incoming
   const hasItems = () => {
@@ -26,7 +26,7 @@ export const createFiles = (notify: Notify) => {
   const connect = (send: (packet: Packet) => void) => {
     suspend()
     write = send
-    emit({ v: 1, type: 'files-ready', active: outbox.active()?.id ?? null })
+    emit({ v: 2, type: 'files-ready', active: outbox.active()?.id ?? null })
   }
   const receive = (input: unknown) => {
     if (!write) return
@@ -56,6 +56,8 @@ export const createFiles = (notify: Notify) => {
     }
     if (id !== outbox.active()?.id) return
     switch (packet.type) {
+      case 'file-skip':
+        return outbox.skip()
       case 'file-full':
         return outbox.full(packet.needed)
       case 'file-next':
@@ -71,7 +73,7 @@ export const createFiles = (notify: Notify) => {
   }
   const reset = () => {
     end()
-    inbox.useInbox.setState({ received: [] })
+    inbox.clear()
     outbox.useOutbox.setState({ sent: [] })
   }
   return { inbox, outbox, hasItems, connect, receive, suspend, end, reset }
