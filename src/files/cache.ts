@@ -129,5 +129,5 @@ export const createCache = (notify: (state: CacheStatus) => void, secret = fresh
     copies.set(file, id)
     return file
   }
-  return { secret, track, read, reference: (blob: Blob) => copies.get(blob) }
+  return { secret, track, read, erase, reference: (blob: Blob) => copies.get(blob) }
 }

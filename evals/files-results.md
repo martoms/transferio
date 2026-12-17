@@ -2,11 +2,15 @@
 
 See the [scenarios](../openspec/changes/add-resumable-files/specs/file-transfer/spec.md) and [mapping](files.json). Use only synthetic files. Do not retain download paths, file names, pairing details, page captures or clipboard data.
 
-## Accept and save
+## Automatic transfers
+
+Local Chromium received a new message and opened Text. Choosing files sent them immediately. A pending manual offer stayed pending after enabling automatic acceptance and refreshing the receiver. Declining it released the next file for automatic download. The downloaded bytes matched. Clicking an image opened the local viewer and Escape returned focus to the file. Synthetic captures in the README show the verification option, composer and both history tabs.
+
+## Earlier accept and save checks
 
 Local Chromium verified automatic fallback downloads, matching bytes, recovery after a partial batch, and a direct write via a substituted picker that returns a real browser file handle. A separate browser storage check preserved a locked file while deleting an orphan. Image and video previews rendered with synthetic data. No native Windows picker, physical phone or multi-gigabyte transfer was exercised.
 
-## Same-tab refresh
+## Earlier same-tab refresh
 
 In local Chromium, an approved device refreshed with a completed download and a staged file. The selection returned and the downloaded synthetic bytes matched. Reset removed both from that tab. Browser storage and mobile eviction remain device-dependent.
 

@@ -4,7 +4,7 @@ import { createFiles } from '../files/transfer'
 import { fileCheckpoint } from '../files/checkpoint'
 import type { CacheStatus } from '../files/cache'
 import { clearReload, saveReload, takeReload } from './reload'
-import { history } from '../text/history'
+import { history, showArrival, usePanel } from '../text/history'
 import { handshake } from './handshake'
 import { connect } from './rtc'
 import {
@@ -36,7 +36,7 @@ const set = useSession.setState
 const showCacheStatus = (cacheStatus: CacheStatus) => set({ cacheStatus })
 export const announce = (status: string) =>
   set((s) => ({ status, noticeId: (s.noticeId ?? 0) + 1 }))
-export const files = createFiles(announce, requestDownload)
+export const files = createFiles(announce, requestDownload, () => showArrival('files'))
 type Transport = ReturnType<typeof handshake>
 type Pair = {
   role: Role
@@ -67,6 +67,7 @@ export const disconnect = (status = 'Disconnected.', phase: 'ended' | 'error' = 
   pair?.checkpoint?.close()
   history.forget()
   files.end()
+  usePanel.setState({ section: undefined })
   const old = pair
   pair = undefined
   if (old) {

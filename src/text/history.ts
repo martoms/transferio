@@ -19,7 +19,7 @@ const size = (data: Packet) => new TextEncoder().encode(JSON.stringify(data)).by
 const limit = 60 * 1024
 const message = (id: string, text: string): Packet => ({ v: 1, type: 'text', id, text })
 
-export const createHistory = () => {
+export const createHistory = (onReceived?: () => void) => {
   const received = new Set<string>()
   const useHistory = create<History>(() => ({ items: [], draft: '' }))
   const update = useHistory.setState
@@ -72,6 +72,7 @@ export const createHistory = () => {
     if (!duplicate) {
       received.add(packet.id)
       update({ items: [...items(), { id: packet.id, text: packet.text, state: 'received' }] })
+      onReceived?.()
     }
     write({ v: 1, type: 'receipt', id: packet.id })
     if (!duplicate) return 'Message received.'
@@ -91,4 +92,9 @@ export const createHistory = () => {
   }
 }
 
-export const history = createHistory()
+type Section = 'files' | 'text'
+export const usePanel = create<{ section?: Section }>(() => ({}))
+export const showArrival = (section: Section) => {
+  if (!usePanel.getState().section) usePanel.setState({ section })
+}
+export const history = createHistory(() => showArrival('text'))

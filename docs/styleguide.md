@@ -26,9 +26,9 @@ Check both themes at 320 CSS pixels, 200% text enlargement and 400% zoom. Measur
 
 ## Code
 
-The composer opens on Files. Place the drop zone and Choose files together. Text preserves its draft across tab changes. Keep active offers above the composer. Put the total count on History and separate counts on the two tabs inside the dismissible right sheet. Keep pending messages retryable and render peer text in wrapping plain-text blocks.
+The composer opens on Files. Place the drop zone and Choose files together with an immediate-send notice. Text preserves its draft across tab changes. Keep active offers above the composer. Put the total count on History and separate counts on the two tabs inside the dismissible right sheet. Keep pending messages retryable and render peer text in wrapping plain-text blocks.
 
-Use an explicit accept or decline action per offer. Distinguish Saved from a requested browser download. Show received media previews when decodable and use type icons otherwise. Isolate filenames, expose full names on hover and focus, and wrap them on narrow screens. Keep progress labeled and avoid announcing each increment.
+Show the checked Auto-accept transfers checkbox during verification and beneath the composer. Offer explicit accept and decline controls in manual mode. Open closed History on new receipts. Keep the current tab if already open. Make file rows keyboard accessible and restore focus after closing a preview. Distinguish Saved from a requested browser download. Show received media previews when decodable and use type icons otherwise. Isolate filenames, expose full names on hover and focus, and wrap them on narrow screens. Keep progress labeled and avoid announcing each increment.
 
 Use TypeScript for browser and protocol code. Prefer named arrow functions, small modules and explicit boundaries between UI, transport and persistence. Omit semicolons unless required to avoid parsing ambiguity. Render peer strings as text and validate message shapes before updating UI.
 

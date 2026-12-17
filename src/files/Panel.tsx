@@ -4,6 +4,7 @@ import { announce, files, useSession } from '../pairing/session'
 import { Button } from '../ui/Button'
 import { held, type Download as ReceivedFile } from './inbox'
 import { bufferThreshold, type Progress } from './protocol'
+import { FileAccess } from './FileAccess'
 import { FileName, sizeLabel } from './FileName'
 import { chooseDestination } from './destination'
 import './files.css'
@@ -64,19 +65,23 @@ const Received = memo(({ item }: { item: ReceivedFile }) => {
   }
   return (
     <li>
-      <FileName file={item} source={item.saved ? item.preview : item.blob} />
+      <FileAccess
+        item={item}
+        source={item.saved ? item.preview : item.blob}
+        handle={item.saved ? item.handle : undefined}
+        downloaded={!item.saved}
+        status={item.saved ? 'Saved' : undefined}
+      />
       <div className="file-actions">
-        {item.saved ? (
-          <strong>Saved</strong>
-        ) : (
+        {!item.saved && (
           <Button asChild variant="outline">
             <a href={url} download={item.name} aria-label={'Save file ' + item.name}>
               <Download aria-hidden="true" /> Save file
             </a>
           </Button>
         )}
-        <Button variant="quiet" onClick={remove}>
-          <Trash2 aria-hidden="true" /> Remove from Transferio
+        <Button variant="quiet" aria-label="Remove from Transferio" onClick={remove}>
+          <Trash2 aria-hidden="true" /> Remove
         </Button>
       </div>
     </li>
@@ -171,6 +176,12 @@ export const FileHistory = () => {
           file.
         </p>
       )}
+      {received.some((item) => item.dispose) && (
+        <p>
+          Large files use temporary browser storage. Once downloads finish, remove their entries to
+          free space.
+        </p>
+      )}
       <ul>
         {received.map((item) => (
           <Received key={item.id} item={item} />
@@ -181,11 +192,12 @@ export const FileHistory = () => {
           <h3>Sent files</h3>
           <ul>
             {sent.map((item) => (
-              <li className="file-row" key={item.id}>
-                <FileName file={item} />
-                <span>
-                  {item.delivered ? 'Delivered' : item.skipped ? 'Not saved' : 'Read failed'}
-                </span>
+              <li key={item.id}>
+                <FileAccess
+                  item={item}
+                  source={item.source}
+                  status={item.delivered ? 'Delivered' : item.skipped ? 'Not saved' : 'Read failed'}
+                />
               </li>
             ))}
           </ul>

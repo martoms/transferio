@@ -74,8 +74,9 @@ const Help = () => {
             the other screen. The computer connects automatically.
           </li>
           <li>
-            Drop or choose files, then select Send files. Accept each file on the receiving device.
-            Select Text to write a message. Open History to copy messages or retry downloads.
+            Choose or drop files to send immediately. Turn off Auto-accept transfers to review new
+            files before downloading. Select Text to write a message. History opens when files or
+            messages arrive.
           </li>
         </ol>
         <p>

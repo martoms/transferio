@@ -8,7 +8,7 @@ import {
   useSession,
   write,
 } from '../pairing/session'
-import { ChooseFiles, Staged } from '../files/Picker'
+import { AutoAccept, ChooseFiles } from '../files/Picker'
 import { ActiveTransfers } from '../files/Panel'
 import { Button } from '../ui/Button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/Tabs'
@@ -68,10 +68,10 @@ export const Conversation = () => {
   const draft = history.useHistory((s) => s.draft)
   const ended = phase === 'ended' || phase === 'error'
   const leave = () => {
-    const { staged, queue } = files.outbox.useOutbox.getState()
+    const { queue } = files.outbox.useOutbox.getState()
     if (
-      (staged.length || queue.length || files.inbox.useInbox.getState().incoming) &&
-      !window.confirm('Disconnect and discard unfinished file transfers and selections?')
+      (queue.length || files.inbox.useInbox.getState().incoming) &&
+      !window.confirm('Disconnect and discard unfinished file transfers?')
     )
       return
     disconnect()
@@ -113,7 +113,6 @@ export const Conversation = () => {
           {!ended && (
             <TabsContent value="files" className="files">
               <ChooseFiles />
-              <Staged />
             </TabsContent>
           )}
           {(!ended || draft) && (
@@ -122,6 +121,7 @@ export const Conversation = () => {
             </TabsContent>
           )}
         </Tabs>
+        {!ended && <AutoAccept />}
       </div>
       {missingFiles && (
         <p role="alert">

@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { useState } from 'react'
 import { approve, disconnect, useSession } from '../pairing/session'
+import { AutoAccept } from '../files/Picker'
 import { Button } from './Button'
 
 export const Verification = () => {
@@ -57,6 +58,7 @@ export const Verification = () => {
             {digits}
           </span>
         )}
+        <AutoAccept />
         {!host && (
           <Button type="submit" aria-disabled={approved}>
             <Check aria-hidden="true" />
