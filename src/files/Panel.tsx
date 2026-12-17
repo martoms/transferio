@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Download, Trash2 } from 'lucide-react'
 import { announce, files, useSession } from '../pairing/session'
 import { Button } from '../ui/Button'
 import { held, type Download as ReceivedFile } from './inbox'
@@ -42,7 +42,7 @@ const Received = memo(({ item }: { item: ReceivedFile }) => {
       !window.confirm(
         item.saved
           ? 'Remove this entry from History? Your saved file will stay on disk.'
-          : 'Remove this file from Transferio? Save a copy first if you need it.'
+          : 'Remove this file from Transferio? Make sure the browser download completed first.'
       )
     )
       return
