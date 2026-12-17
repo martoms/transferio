@@ -16,7 +16,7 @@ Keep text available during transfers. No upload service, permanent inbox, automa
 
 ## Accept and save
 
-Automatically accept new offers from the verified tab as browser downloads. Keep the checkbox preference through same-tab recovery. When unchecked, hold each new offer until the recipient chooses a destination or accepts a download. Changing the setting does not override a pending decision. Decline or a failed write ends that offer and releases the queue. A canceled picker leaves the choice open. Wait for each batch write before requesting more data. Only acknowledge a disk save after close. Keep just its display metadata. Abort unfinished writes on teardown. A tab reload requires a new destination for any unfinished transfer. For browsers without a picker, request a download once on completion and retain the manual link.
+Automatically accept new offers from the verified tab as browser downloads. Keep the checkbox preference through same-tab recovery. When unchecked, hold each new offer until the recipient chooses a destination or accepts a download. Changing the setting does not override a pending decision. Decline or a failed write ends that offer and releases the queue. A canceled picker leaves the choice open. Wait for each batch write before requesting more data. Only acknowledge a disk save after close. Keep just its display metadata. Abort unfinished writes on teardown. A tab reload requires a new destination for any unfinished transfer. For browsers without a picker, request one download on completion. History retains its buffered copy for previews and removal without offering a second download action.
 
 ## Workspace
 

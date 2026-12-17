@@ -67,10 +67,11 @@ test('NET-003, NET-004, PRIV-001, FILE-009 | refresh both roles, then start over
     mimeType: 'application/octet-stream',
     buffer: Buffer.alloc(80000, 19),
   }
+  const automatic = guest.waitForEvent('download')
   await page.locator('input[type=file]').setInputFiles(sample)
   await expect(guest.getByRole('dialog')).toBeVisible()
-  const save = guest.getByRole('link', { name: /Save file/ })
-  await expect(save).toBeVisible()
+  const downloaded = await automatic
+  expect((await readFile(await downloaded.path())).equals(sample.buffer)).toBe(true)
   await closeHistory(guest)
   await guest.locator('input[type=file]').setInputFiles(sample)
   await expect(guest.getByText('Waiting for acceptance')).toBeVisible()
@@ -101,11 +102,8 @@ test('NET-003, NET-004, PRIV-001, FILE-009 | refresh both roles, then start over
     timeout: 45000,
   })
   await openHistory(guest, 'Files')
-  const download = guest.waitForEvent('download')
-  await save.click()
-  const saved = await download
-  expect((await readFile(await saved.path())).equals(sample.buffer)).toBe(true)
-  await saved.delete()
+  await expect(guest.getByRole('link', { name: /Save file/ })).toHaveCount(0)
+  await downloaded.delete()
   await closeHistory(guest)
   await textTab(guest)
   await openHistory(page, 'Text')
@@ -132,7 +130,7 @@ test('NET-003, NET-004, PRIV-001, FILE-009 | refresh both roles, then start over
   await guest.reload()
   await expect(guest.getByRole('img', { name: 'Invitation QR code' })).toBeVisible()
   await expect(guest.locator('pre')).toHaveCount(0)
-  await expect(save).toHaveCount(0)
+  await expect(guest.getByRole('link', { name: /Save file/ })).toHaveCount(0)
   expect(await guest.evaluate(() => sessionStorage.getItem('transferio.reload.v1') === null)).toBe(
     true
   )
@@ -169,6 +167,6 @@ test('FILE-012 | a manual offer stays pending across refresh after re-enabling a
   const saved = await download
   expect((await readFile(await saved.path())).equals(file.buffer)).toBe(true)
   await saved.delete()
-  await expect(guest.getByRole('link', { name: /Save file/ })).toHaveCount(1)
+  await expect(guest.getByRole('link', { name: /Save file/ })).toHaveCount(0)
   await guest.close()
 })

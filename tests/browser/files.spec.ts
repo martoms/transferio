@@ -87,14 +87,6 @@ const sample = (length: number) => ({
   buffer: Buffer.from(Array.from({ length }, (_, i) => i % 256)),
 })
 
-const save = async (page: Page, expected: Buffer) => {
-  const download = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Save file' }).first().click()
-  const saved = await download
-  expect((await readFile(await saved.path())).equals(expected)).toBe(true)
-  await saved.delete()
-}
-
 test('FILE-001 to FILE-003 | send immediately and receive automatically in both directions', async ({
   page,
   browser,
@@ -120,21 +112,25 @@ test('FILE-001 to FILE-003 | send immediately and receive automatically in both 
   await downloaded.delete()
   await arrived(guest, 'Files')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await save(guest, file.buffer)
+  await expect(guest.getByRole('link', { name: 'Save file' })).toHaveCount(0)
   await closeHistory(guest)
+  const emptyDownload = page.waitForEvent('download')
   await guest.locator('input[type=file]').setInputFiles(sample(0))
+  const empty = await emptyDownload
+  expect((await readFile(await empty.path())).equals(Buffer.alloc(0))).toBe(true)
+  await empty.delete()
   await arrived(page, 'Files')
-  await save(page, Buffer.alloc(0))
+  await expect(page.getByRole('link', { name: 'Save file' })).toHaveCount(0)
   await closeHistory(page)
   await page.getByRole('button', { name: 'Disconnect' }).click()
   await expect(guest.getByRole('heading', { name: 'Connection ended' })).toBeVisible()
   await openHistory(guest, 'Files')
-  await save(guest, file.buffer)
+  await expect(guest.getByRole('link', { name: 'Save file' })).toHaveCount(0)
   await closeHistory(guest)
   guest.once('dialog', (d) => d.dismiss())
   await guest.getByRole('button', { name: 'New pairing' }).click()
   await openHistory(guest, 'Files')
-  await expect(guest.getByRole('link', { name: 'Save file' })).toHaveCount(1)
+  await expect(guest.getByRole('link', { name: 'Save file' })).toHaveCount(0)
   guest.once('dialog', (d) => d.accept())
   await guest.getByRole('button', { name: 'Remove from Transferio' }).click()
   await expect(guest.getByRole('link', { name: 'Save file' })).toHaveCount(0)
@@ -186,13 +182,16 @@ test('FILE-007 | resume at a nonzero confirmed offset after closing a live chann
         leaked = true
     })
   const file = sample(8 * 32768 + 9)
+  const automatic = guest.waitForEvent('download')
   await page.locator('input[type=file]').setInputFiles(file)
   await expect(guest.getByRole('dialog')).toHaveCount(0)
   await expect(guest.getByRole('progressbar')).toHaveJSProperty('value', 32768)
   await page.evaluate(() => document.dispatchEvent(new Event('interrupt')))
   await arrived(guest, 'Files')
-  await expect(guest.getByRole('link', { name: 'Save file' })).toBeVisible({ timeout: 45000 })
-  await save(guest, file.buffer)
+  const downloaded = await automatic
+  expect((await readFile(await downloaded.path())).equals(file.buffer)).toBe(true)
+  await downloaded.delete()
+  await expect(guest.getByRole('link', { name: 'Save file' })).toHaveCount(0)
   await expect(page.locator('body')).toHaveAttribute('data-resumed', '32768')
   await openHistory(page, 'Files')
   await expect(page.getByText('Delivered', { exact: true })).toBeVisible()
@@ -237,16 +236,19 @@ test('FILE-009 | a failed stop write reconciles the queue on the new connection'
   await page.locator('input[type=file]').setInputFiles([sample(3), file])
   await accept(guest)
   await expect(page.locator('body')).toHaveAttribute('data-blocked', 'yes')
+  const automatic = guest.waitForEvent('download')
   await accept(guest)
+  const downloaded = await automatic
+  expect((await readFile(await downloaded.path())).equals(file.buffer)).toBe(true)
+  await downloaded.delete()
   await arrived(guest, 'Files')
-  await expect(guest.getByRole('link', { name: 'Save file' })).toBeVisible({ timeout: 45000 })
-  await save(guest, file.buffer)
+  await expect(guest.getByRole('link', { name: 'Save file' })).toHaveCount(0)
   await openHistory(page, 'Files')
   await expect(page.getByText('Read failed')).toBeVisible()
   await guest.context().close()
 })
 
-test('FILE-005 | saving keeps a full tab paused, text still works and removal resumes it', async ({
+test('FILE-005 | full History pauses the queue, text works and removal resumes it', async ({
   page,
   browser,
 }) => {
@@ -255,14 +257,13 @@ test('FILE-005 | saving keeps a full tab paused, text still works and removal re
   const picker = page.locator('input[type=file]')
   await picker.setInputFiles(Array.from({ length: 100 }, () => sample(0)))
   await arrived(guest, 'Files')
-  await expect(guest.locator('.files a[download]')).toHaveCount(100, { timeout: 60_000 })
+  await expect(guest.locator('.sheet .files li')).toHaveCount(100, { timeout: 60_000 })
   await closeHistory(guest)
   const file = sample(257)
   await picker.setInputFiles(file)
   await expect(page.locator('.file-warning')).toContainText('Waiting for space')
   await expect(guest.locator('.file-warning')).toContainText('Remove one file')
   await openHistory(guest, 'Files')
-  await save(guest, Buffer.alloc(0))
   await textTab(page)
   await page.getByLabel('Message', { exact: true }).fill('sample')
   await page.getByLabel('Message', { exact: true }).press('Control+Enter')
@@ -270,17 +271,21 @@ test('FILE-005 | saving keeps a full tab paused, text still works and removal re
   await expect(guest.locator('pre')).toHaveCount(1)
   await guest.getByRole('tab', { name: /^Files/ }).click()
   await expect(guest.locator('.file-warning')).toBeVisible()
-  await expect(guest.locator('.files a[download]')).toHaveCount(100)
+  await expect(guest.locator('.sheet .files li')).toHaveCount(100)
+  const automatic = guest.waitForEvent('download')
   guest.once('dialog', (d) => d.accept())
   await guest.getByRole('button', { name: 'Remove from Transferio' }).first().click()
   await expect(guest.locator('.file-warning')).toHaveCount(0)
-  await expect(guest.locator('.files a[download]')).toHaveCount(100)
-  await save(guest, file.buffer)
+  const downloaded = await automatic
+  expect((await readFile(await downloaded.path())).equals(file.buffer)).toBe(true)
+  await downloaded.delete()
+  await expect(guest.locator('.sheet .files li')).toHaveCount(100)
+  await expect(guest.getByRole('link', { name: 'Save file' })).toHaveCount(0)
   await expect(page.locator('.file-warning')).toHaveCount(0)
   await guest.context().close()
 })
 
-test('FILE-010 | review and save with keyboard and enlarged text in both themes', async ({
+test('FILE-010 | review and automatically download with keyboard in both themes', async ({
   page,
   browser,
 }) => {
@@ -297,19 +302,20 @@ test('FILE-010 | review and save with keyboard and enlarged text in both themes'
   await expect(choose).toHaveCSS('outline-style', 'solid')
   await checkThemes(page)
   await checkThemes(guest)
+  const automatic = guest.waitForEvent('download')
   await accept(guest)
+  const downloaded = await automatic
+  expect((await readFile(await downloaded.path())).equals(file.buffer)).toBe(true)
+  await downloaded.delete()
   await arrived(guest, 'Files')
-  const link = guest.getByRole('link', { name: 'Save file' })
-  await expect(link).toBeVisible()
+  await expect(guest.getByRole('link', { name: 'Save file' })).toHaveCount(0)
   await expect(guest.getByRole('status')).toContainText('File received')
   await expect(page.getByRole('status')).toContainText('File delivered')
-  const download = guest.waitForEvent('download')
-  await link.press('Enter')
-  await expect(link).toBeFocused()
-  await expect(link).toHaveCSS('outline-style', 'solid')
-  const saved = await download
-  expect((await readFile(await saved.path())).equals(file.buffer)).toBe(true)
-  await saved.delete()
+  const open = guest.getByRole('button', { name: /^Open file/ })
+  await open.press('Enter')
+  await expect(guest.locator('.file-view')).toContainText('This format needs a compatible app')
+  await guest.keyboard.press('Escape')
+  await expect(open).toBeFocused()
   await guest.context().close()
 })
 

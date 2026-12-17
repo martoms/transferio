@@ -7,7 +7,7 @@ Moving a photo or a PDF between a phone and a PC should use the same verified co
 ## What Changes
 
 - Select multiple files, send immediately on selection or drop in either direction.
-- Auto-accept by default in a verified pair. Allow manual per-file acceptance. Stream to a chosen destination or request a browser download, then show results in history.
+- Auto-accept by default in a verified pair. Allow manual per-file acceptance. Stream to a chosen destination or request one browser download, then show results in history without a second-download action.
 - Bound memory, pause when full and resume from the receiver's confirmed position after reconnection.
 
 ## Capabilities
