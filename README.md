@@ -47,6 +47,8 @@ Recovery uses temporary browser storage. Closing a tab, blocked storage, a full 
 
 See the [pairing and text scenarios](openspec/changes/add-verified-text-transfer/specs) and [file scenarios](openspec/changes/add-resumable-files/specs/file-transfer/spec.md). The offline Windows companion is planned separately.
 
+See the [changelog](CHANGELOG.md) for release notes and known limitations.
+
 ## Contribute
 
 Use Node.js 24 and pnpm 10.28.2. Start from `develop`.
