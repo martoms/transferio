@@ -24,7 +24,7 @@ Start with the narrowest relevant command. Run `pnpm check` before submitting a 
 
 Use `pnpm dev` for a local Vite server bound to all interfaces. Pair on localhost in two isolated browser contexts. Other devices need a trusted HTTPS origin. Use only a private network. Browser tests require `pnpm exec playwright install chromium --only-shell`. Run `pnpm test:browser` after `pnpm check` for the same browser coverage as CI. Keep browser tests serial, using synthetic data and no traces or media artifacts.
 
-Use `pnpm test:browser files.spec.ts` for file delivery and `pnpm test:browser invitation.spec.ts` for invitation timing and reflow. Each of these suites uses a separate loopback client identity only on the Vite acceptance server. All groups keep the same request limits. Compare synthetic bytes in memory. Delete test downloads and retain no page snapshots, invitation data or transfer content.
+Use `pnpm test:browser files.spec.ts` for file delivery and `pnpm test:browser invitation.spec.ts` for invitation timing and reflow. On the Vite acceptance server only, these suites use separate loopback identities. File tests also isolate guest traffic from host traffic to model two devices during rapid pairing. All groups keep the same request limits. Compare synthetic bytes in memory. Delete test downloads and retain no page snapshots, invitation data or transfer content.
 
 Use `pnpm test` to run all three Vitest suites. For one file, run `pnpm exec vitest run tests/regression/graphify.test.mjs`. The graph tests use temporary Git repositories and a stand-in for Graphify. CI needs neither Graphify nor a Codex account.
 

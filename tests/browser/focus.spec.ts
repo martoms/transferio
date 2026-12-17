@@ -35,7 +35,10 @@ test('A11Y-001, A11Y-003, TEXT-005 | repeat copies, keyboard recovery and scoped
   const editor = page.getByLabel('Message', { exact: true })
   await editor.fill(text)
   await editor.press('Control+Enter')
-  await openHistory(guest, 'Text')
+  await expect(guest.getByRole('dialog').getByRole('tab', { name: /^Text/ })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
   await openHistory(page, 'Text')
   await expect(guest.locator('pre')).toHaveCount(1)
   const retry = page.getByRole('button', { name: 'Retry' })

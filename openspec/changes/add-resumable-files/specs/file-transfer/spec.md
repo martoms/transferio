@@ -7,16 +7,16 @@ Share files directly between two approved tabs with temporary storage and recove
 ### Requirement: Deliberate direct delivery
 The app SHALL send files only on explicit request over a verified direct connection. Keep file contents and names off the signaling service.
 
-#### Scenario: Review before sending
+#### Scenario: Send on selection
 - **WHEN** a verified user drops or chooses several files on the default Files tab
-- **THEN** show their names and sizes locally, allow removal and reveal nothing to the peer until Send files
+- **THEN** queue them immediately without a second action and send only the active offer
 
 #### Scenario: Consent and compatibility
 - **WHEN** verification is incomplete or the peer lacks file support
 - **THEN** do not transfer files and preserve text for a verified older peer
 
 #### Scenario: Accept and save
-- **WHEN** a file is offered
+- **WHEN** a file is offered with automatic acceptance off
 - **THEN** wait for explicit acceptance before requesting bytes, allow cancellation or decline, and advance the queue on decline
 - **AND** stream into the chosen destination, confirming only after successful close, or request a browser download with a manual fallback if the picker is unavailable
 
@@ -52,8 +52,8 @@ The app SHALL continue interrupted transfers only within the original approved s
 
 #### Scenario: File lifetime
 - **WHEN** someone saves, removes, disconnects, reloads or pairs again
-- **THEN** save only on request, retain completed files across disconnect, warn before discarding, and drop partial data when trust ends
-- **AND** restore available selections, queued transfers and completed downloads after a verified tab refresh, restart missing partial bytes safely and report unavailable copies
+- **THEN** honor the selected acceptance mode, retain completed files across disconnect, warn before discarding, and drop partial data when trust ends
+- **AND** restore available queued transfers and completed downloads after a verified tab refresh, restart missing partial bytes safely and report unavailable copies
 
 ### Requirement: Keyboard operation
 File controls SHALL support keyboard and touch input, readable status and reflow.
@@ -62,3 +62,20 @@ File controls SHALL support keyboard and touch input, readable status and reflow
 - **WHEN** someone operates file controls using the keyboard on a narrow screen
 - **THEN** show visible focus, full names on hover, media thumbnails or file-type icons and meaningful status updates in both themes
 - **AND** allow switching between Files and Text without losing work and opening and dismissing counted transfer history
+
+### Requirement: Arrival controls
+A verified tab SHALL honor manual decisions across reloads and provide local access to completed transfers.
+
+#### Scenario: Automatic receipt
+- **WHEN** a new file arrives from a verified peer with Auto-accept transfers checked by default
+- **THEN** accept once, request a download on completion and retain a manual save action
+- **AND** preserve the opt-out across recovery and leave pending manual offers awaiting a decision after refresh, even if automatic acceptance is enabled for future files
+
+#### Scenario: Show new arrivals
+- **WHEN** a new message or file is received successfully
+- **THEN** open closed History on that section, preserve an open section and ignore sent items, duplicates and restored entries
+
+#### Scenario: Open local files
+- **WHEN** someone activates a history filename or its file or folder action
+- **THEN** open supported content locally without executing peer markup, or explain how to open the copy
+- **AND** browse the available location through a supported picker or give platform guidance without sharing any selection

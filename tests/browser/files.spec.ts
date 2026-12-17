@@ -10,7 +10,7 @@ test.use({ extraHTTPHeaders })
 const pair = async (page: Page, browser: Browser, bothSupportFiles = true, direct = false) => {
   const context = await browser.newContext({
     viewport: { width: 375, height: 780 },
-    extraHTTPHeaders,
+    extraHTTPHeaders: { 'x-transferio-suite': 'file-guest' },
   })
   const guest = await context.newPage()
   if (!direct) {
@@ -59,7 +59,7 @@ test('FILE-002 | a text-only peer still exchanges messages and receipts', async 
     await textTab(sender)
     await sender.getByLabel('Message', { exact: true }).fill('sample')
     await sender.getByLabel('Message', { exact: true }).press('Control+Enter')
-    await openHistory(receiver, 'Text')
+    await arrived(receiver, 'Text')
     await openHistory(sender, 'Text')
     await expect(receiver.getByText('Received', { exact: true })).toBeVisible()
     await expect(sender.getByText('Delivered', { exact: true })).toBeVisible()
@@ -70,6 +70,16 @@ test('FILE-002 | a text-only peer still exchanges messages and receipts', async 
   await expect(guest.getByRole('button', { name: 'Choose files' })).toHaveCount(0)
   await guest.context().close()
 })
+
+const arrived = async (page: Page, tab: 'Files' | 'Text') => {
+  const sheet = page.getByRole('dialog', { name: 'Transfer history' })
+  await expect(sheet).toBeVisible({ timeout: 45000 })
+  await expect(sheet.getByRole('tab', { name: new RegExp('^' + tab) })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
+}
+const auto = (page: Page) => page.getByRole('checkbox', { name: 'Auto-accept transfers' })
 
 const sample = (length: number) => ({
   name: 'synthetic.bin',
@@ -85,37 +95,35 @@ const save = async (page: Page, expected: Buffer) => {
   await saved.delete()
 }
 
-test('FILE-001 to FILE-003 | review locally and send in both directions', async ({
+test('FILE-001 to FILE-003 | send immediately and receive automatically in both directions', async ({
   page,
   browser,
 }) => {
   const guest = await pair(page, browser)
   for (const tab of [page, guest]) await tab.route('**/api/signal', (route) => route.abort())
   const file = sample(70001)
-  await page.locator('input[type=file]').setInputFiles([sample(0), file])
-  await page.getByRole('button', { name: 'Unstage file' }).first().click()
-  await expect(guest.getByText(file.name)).toHaveCount(0)
+  await expect(auto(guest)).toBeChecked()
+  await expect(auto(page)).toBeChecked()
   await textTab(page)
   await page.getByLabel('Message', { exact: true }).fill('sample')
   await page.getByLabel('Message', { exact: true }).press('Control+Enter')
-  await openHistory(guest, 'Text')
+  await arrived(guest, 'Text')
   await expect(guest.locator('pre')).toHaveCount(1)
   await closeHistory(guest)
   await filesTab(page)
   await expect(guest.getByText(file.name)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Send files' }).click()
   const automatic = guest.waitForEvent('download')
-  await accept(guest)
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.getByRole('button', { name: 'Send files' })).toHaveCount(0)
   const downloaded = await automatic
   expect((await readFile(await downloaded.path())).equals(file.buffer)).toBe(true)
   await downloaded.delete()
-  await openHistory(guest, 'Files')
+  await arrived(guest, 'Files')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await save(guest, file.buffer)
   await closeHistory(guest)
   await guest.locator('input[type=file]').setInputFiles(sample(0))
-  await guest.getByRole('button', { name: 'Send files' }).click()
-  await accept(page)
-  await openHistory(page, 'Files')
+  await arrived(page, 'Files')
   await save(page, Buffer.alloc(0))
   await closeHistory(page)
   await page.getByRole('button', { name: 'Disconnect' }).click()
@@ -179,11 +187,10 @@ test('FILE-007 | resume at a nonzero confirmed offset after closing a live chann
     })
   const file = sample(8 * 32768 + 9)
   await page.locator('input[type=file]').setInputFiles(file)
-  await page.getByRole('button', { name: 'Send files' }).click()
-  await accept(guest)
+  await expect(guest.getByRole('dialog')).toHaveCount(0)
   await expect(guest.getByRole('progressbar')).toHaveJSProperty('value', 32768)
   await page.evaluate(() => document.dispatchEvent(new Event('interrupt')))
-  await openHistory(guest, 'Files')
+  await arrived(guest, 'Files')
   await expect(guest.getByRole('link', { name: 'Save file' })).toBeVisible({ timeout: 45000 })
   await save(guest, file.buffer)
   await expect(page.locator('body')).toHaveAttribute('data-resumed', '32768')
@@ -225,13 +232,13 @@ test('FILE-009 | a failed stop write reconciles the queue on the new connection'
     }
   })
   const guest = await pair(page, browser)
+  await auto(guest).uncheck()
   const file = sample(517)
   await page.locator('input[type=file]').setInputFiles([sample(3), file])
-  await page.getByRole('button', { name: 'Send files' }).click()
   await accept(guest)
   await expect(page.locator('body')).toHaveAttribute('data-blocked', 'yes')
   await accept(guest)
-  await openHistory(guest, 'Files')
+  await arrived(guest, 'Files')
   await expect(guest.getByRole('link', { name: 'Save file' })).toBeVisible({ timeout: 45000 })
   await save(guest, file.buffer)
   await openHistory(page, 'Files')
@@ -247,15 +254,11 @@ test('FILE-005 | saving keeps a full tab paused, text still works and removal re
   const guest = await pair(page, browser)
   const picker = page.locator('input[type=file]')
   await picker.setInputFiles(Array.from({ length: 100 }, () => sample(0)))
-  await page.getByRole('button', { name: 'Send files' }).click()
-  for (let i = 0; i < 100; i++) await accept(guest)
-  await openHistory(guest, 'Files')
+  await arrived(guest, 'Files')
   await expect(guest.locator('.files a[download]')).toHaveCount(100, { timeout: 60_000 })
   await closeHistory(guest)
   const file = sample(257)
   await picker.setInputFiles(file)
-  await page.getByRole('button', { name: 'Send files' }).click()
-  await accept(guest)
   await expect(page.locator('.file-warning')).toContainText('Waiting for space')
   await expect(guest.locator('.file-warning')).toContainText('Remove one file')
   await openHistory(guest, 'Files')
@@ -282,21 +285,20 @@ test('FILE-010 | review and save with keyboard and enlarged text in both themes'
   browser,
 }) => {
   const guest = await pair(page, browser)
+  await auto(guest).uncheck()
   const file = { ...sample(103), name: 'a'.repeat(180) + '.bin' }
   const choose = page.getByRole('button', { name: 'Choose files' })
   const opened = page.waitForEvent('filechooser')
   await choose.press('Enter')
   await (await opened).setFiles(file)
-  await expect(page.getByRole('status')).toContainText('Review')
-  await expect(page.locator('.staged bdi')).toHaveCount(1)
-  await checkThemes(page)
-  await page.getByRole('button', { name: 'Send files' }).press('Enter')
+  await expect(page.getByText('Waiting for acceptance')).toBeVisible()
+  await expect(page.locator('.active-transfers bdi')).toHaveCount(1)
   await expect(choose).toBeFocused()
   await expect(choose).toHaveCSS('outline-style', 'solid')
-  await accept(guest)
-  await expect(guest.getByRole('status')).toContainText('File received')
+  await checkThemes(page)
   await checkThemes(guest)
-  await openHistory(guest, 'Files')
+  await accept(guest)
+  await arrived(guest, 'Files')
   const link = guest.getByRole('link', { name: 'Save file' })
   await expect(link).toBeVisible()
   await expect(guest.getByRole('status')).toContainText('File received')
@@ -329,6 +331,7 @@ test('FILE-011 | drop, cancel, save locally and show a thumbnail with the full n
     })
   })
   const guest = await pair(page, browser, true, true)
+  await auto(page).uncheck()
   const name = 'a'.repeat(100) + '.png'
   const bytes = await guest.evaluate(async (name) => {
     const canvas = document.createElement('canvas')
@@ -342,14 +345,13 @@ test('FILE-011 | drop, cancel, save locally and show a thumbnail with the full n
   }, name)
   await textTab(guest)
   await filesTab(guest)
-  await guest.getByRole('button', { name: 'Send files' }).click()
   const button = page.getByRole('button', { name: 'Accept and save' })
   await button.click()
   await expect(guest.getByText('Waiting for acceptance')).toBeVisible()
   await expect(page.getByRole('status')).toContainText('canceled')
   await button.click()
+  await arrived(page, 'Files')
   await expect(page.getByRole('status')).toHaveText('File saved.')
-  await openHistory(page, 'Files')
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await expect(page.locator('.file-icon img')).toHaveJSProperty('naturalWidth', 300)
   await page.locator('.file-name bdi').hover()
@@ -360,6 +362,8 @@ test('FILE-011 | drop, cancel, save locally and show a thumbnail with the full n
   await expect(page.getByRole('heading', { name: 'Devices connected' })).toBeVisible({
     timeout: 45000,
   })
+  await expect(auto(page)).not.toBeChecked()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await openHistory(page, 'Files')
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Save file' })).toHaveCount(0)
@@ -412,4 +416,56 @@ test('FILE-004 | clean abandoned staging files without removing a live download'
       })
     )
     .toBe(true)
+})
+
+test('FILE-012 to FILE-014 | preview local files, browse Downloads and keep an open tab stable', async ({
+  page,
+  browser,
+}) => {
+  const guest = await pair(page, browser)
+  await guest.evaluate(() => {
+    Object.defineProperty(window, 'showOpenFilePicker', {
+      configurable: true,
+      value: async ({ startIn }: { startIn: string }) => {
+        document.body.dataset.location = startIn
+        return [{ name: 'local.txt', getFile: async () => new File(['local only'], 'local.txt') }]
+      },
+    })
+  })
+  const sampleText = '<img src="/unexpected">'
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'sample.html', mimeType: 'text/html', buffer: Buffer.from(sampleText) })
+  await arrived(guest, 'Files')
+  await guest.getByRole('button', { name: /^Open file/ }).click()
+  await expect(guest.locator('.file-view pre')).toHaveText(sampleText)
+  await expect(guest.locator('.file-view img')).toHaveCount(0)
+  await guest.keyboard.press('Escape')
+  await expect(guest.getByRole('button', { name: /^Open file/ })).toBeFocused()
+  const folder = guest.getByRole('button', { name: /^Open folder/ })
+  await folder.press('Enter')
+  await expect(guest.locator('body')).toHaveAttribute('data-location', 'downloads')
+  await expect(guest.locator('.file-view pre')).toHaveText('local only')
+  await guest.getByRole('button', { name: 'Close file' }).click()
+  await expect(folder).toBeFocused()
+  await guest.evaluate(() =>
+    Object.defineProperty(window, 'showOpenFilePicker', { value: undefined })
+  )
+  await folder.click()
+  await expect(guest.locator('.file-view')).toContainText('Show in folder')
+  await guest.keyboard.press('Escape')
+  await expect(folder).toBeFocused()
+  await arrived(guest, 'Files')
+  await textTab(page)
+  await page.getByLabel('Message', { exact: true }).fill('new')
+  await page.getByLabel('Message', { exact: true }).press('Control+Enter')
+  await expect(guest.getByRole('tab', { name: 'Text (1)' })).toBeVisible()
+  await arrived(guest, 'Files')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await openHistory(page, 'Files')
+  await expect(page.getByRole('button', { name: /^Locate file manually/ })).toBeVisible()
+  await expect(page.getByText('No files received yet.')).toBeVisible()
+  await page.getByRole('button', { name: /^Open file/ }).press('Enter')
+  await expect(page.locator('.file-view pre')).toHaveText(sampleText)
+  await guest.context().close()
 })

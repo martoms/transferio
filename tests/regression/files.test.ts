@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { createFiles } from '../../src/files/transfer'
 import { batchSize, chunkSize, bufferThreshold } from '../../src/files/protocol'
+import { fileCheckpoint } from '../../src/files/checkpoint'
 import { eligible } from '../../src/files/cache'
 
 test('FILE-009 | prioritize received files when a full reload cache changes', () => {
@@ -20,8 +21,7 @@ test('FILE-007 | restart at zero only after a receiver loses partial bytes on re
   const ready = { v: 2, type: 'files-ready', active: null }
   files.connect(send)
   files.receive(ready)
-  files.outbox.stage([new File([new Uint8Array(2 * batchSize + chunkSize)], 'sample')])
-  files.outbox.send()
+  files.outbox.send([new File([new Uint8Array(2 * batchSize + chunkSize)], 'sample')])
   const id = files.outbox.active().id
   const next = (offset: number) => files.receive({ v: 1, type: 'file-next', id, offset })
   await next(0)
@@ -74,10 +74,11 @@ test('FILE-011 | preserve a lost decline and abort a stale destination after res
   const send = vi.fn()
   files.connect(send)
   const offer = { id: crypto.randomUUID(), name: 'sample', size: 0 }
+  files.inbox.useInbox.setState({ autoAccept: false })
   files.inbox.offer(offer)
   files.inbox.decline(offer.id)
   const declined = files.inbox.skippedIds()
-  files.inbox.restore([], [], declined)
+  files.inbox.restore([], [], declined, false)
   files.inbox.offer(offer)
   expect(send).toHaveBeenLastCalledWith({ v: 1, type: 'file-skip', id: offer.id })
   expect(files.hasItems()).toBe(false)
@@ -90,4 +91,20 @@ test('FILE-011 | preserve a lost decline and abort a stale destination after res
   expect(stream.abort).toHaveBeenCalledOnce()
   expect(stream.close).not.toHaveBeenCalled()
   expect(files.hasItems()).toBe(false)
+})
+
+test('FILE-012 | enabling automatic receipt does not approve a pending manual file across refresh', async () => {
+  const files = createFiles(vi.fn())
+  const first = { id: crypto.randomUUID(), name: 'sample', size: 0 }
+  files.inbox.useInbox.setState({ autoAccept: false })
+  files.inbox.offer(first)
+  files.inbox.useInbox.setState({ autoAccept: true })
+  const snapshot = fileCheckpoint(files, vi.fn()).snapshot()
+  const restored = createFiles(vi.fn())
+  await fileCheckpoint(restored, vi.fn(), snapshot).restore(new AbortController().signal)
+  await restored.inbox.offer(first)
+  expect(restored.inbox.useInbox.getState().incoming?.phase).toBe('offered')
+  restored.inbox.decline(first.id)
+  await restored.inbox.offer({ ...first, id: crypto.randomUUID() })
+  expect(restored.inbox.useInbox.getState().received).toHaveLength(1)
 })

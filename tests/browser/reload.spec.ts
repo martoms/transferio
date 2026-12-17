@@ -1,4 +1,4 @@
-import { textTab, filesTab, openHistory, closeHistory, accept, useDownloads } from './activity'
+import { textTab, filesTab, openHistory, closeHistory, useDownloads } from './activity'
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { confirmCode } from './confirm'
@@ -16,6 +16,7 @@ test('FILE-009 | when storage is blocked show a warning and recover the draft', 
   await guest.goto('/')
   await guest.getByLabel('Have a code or link?').fill(await page.locator('.code').innerText())
   await guest.getByRole('button', { name: 'Join', exact: true }).click()
+  await page.getByRole('checkbox').uncheck()
   await confirmCode(page, guest)
   await textTab(guest)
   const draft = guest.getByLabel('Message', { exact: true })
@@ -48,6 +49,7 @@ test('NET-003, NET-004, PRIV-001, FILE-009 | refresh both roles, then start over
   await guest.goto('/')
   await guest.getByLabel('Have a code or link?').fill(await page.locator('.code').innerText())
   await guest.getByRole('button', { name: 'Join', exact: true }).click()
+  await page.getByRole('checkbox').uncheck()
   await confirmCode(page, guest)
   await textTab(guest)
   const input = guest.getByLabel('Message', { exact: true })
@@ -58,20 +60,20 @@ test('NET-003, NET-004, PRIV-001, FILE-009 | refresh both roles, then start over
   await closeHistory(guest)
   await input.fill('Unsent draft')
   await filesTab(guest)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await closeHistory(page)
   const sample = {
     name: 'sample.bin',
     mimeType: 'application/octet-stream',
     buffer: Buffer.alloc(80000, 19),
   }
   await page.locator('input[type=file]').setInputFiles(sample)
-  await page.getByRole('button', { name: 'Send files', exact: true }).click()
-  await accept(guest)
-  await openHistory(guest, 'Files')
+  await expect(guest.getByRole('dialog')).toBeVisible()
   const save = guest.getByRole('link', { name: /Save file/ })
   await expect(save).toBeVisible()
   await closeHistory(guest)
   await guest.locator('input[type=file]').setInputFiles(sample)
-  await expect(guest.getByRole('button', { name: 'Unstage file' })).toBeVisible()
+  await expect(guest.getByText('Waiting for acceptance')).toBeVisible()
   await expect(guest.getByText(/Refresh to reconnect/)).toBeVisible()
   await guest.addInitScript(() => {
     if (sessionStorage.getItem('delayed')) return
@@ -94,7 +96,7 @@ test('NET-003, NET-004, PRIV-001, FILE-009 | refresh both roles, then start over
   await expect(guest.locator('pre')).toHaveText('A temporary message')
   await closeHistory(guest)
   await filesTab(guest)
-  await expect(guest.getByRole('button', { name: 'Unstage file' })).toBeVisible()
+  await expect(guest.getByText('Waiting for acceptance')).toBeVisible()
   await expect(guest.getByRole('heading', { name: 'Devices connected' })).toBeVisible({
     timeout: 45000,
   })
@@ -134,5 +136,39 @@ test('NET-003, NET-004, PRIV-001, FILE-009 | refresh both roles, then start over
   expect(await guest.evaluate(() => sessionStorage.getItem('transferio.reload.v1') === null)).toBe(
     true
   )
+  await guest.close()
+})
+
+test('FILE-012 | a manual offer stays pending across refresh after re-enabling auto-accept', async ({
+  page,
+  browser,
+}) => {
+  const guest = await browser.newPage({ extraHTTPHeaders })
+  await useDownloads(guest)
+  await page.goto('/')
+  await guest.goto('/')
+  await guest.getByLabel('Have a code or link?').fill(await page.locator('.code').innerText())
+  await guest.getByRole('button', { name: 'Join', exact: true }).click()
+  const toggle = guest.getByRole('checkbox', { name: 'Auto-accept transfers' })
+  await toggle.uncheck()
+  await confirmCode(page, guest)
+  const file = { name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('next') }
+  await page
+    .locator('input[type=file]')
+    .setInputFiles([{ ...file, buffer: Buffer.from('pending') }, file])
+  const decline = guest.getByRole('button', { name: 'Decline' })
+  await expect(decline).toBeVisible()
+  await toggle.check()
+  await guest.reload()
+  await expect(decline).toBeEnabled({ timeout: 45000 })
+  await expect(toggle).toBeChecked()
+  await expect(guest.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByText('Waiting for acceptance')).toBeVisible()
+  const download = guest.waitForEvent('download')
+  await decline.click()
+  const saved = await download
+  expect((await readFile(await saved.path())).equals(file.buffer)).toBe(true)
+  await saved.delete()
+  await expect(guest.getByRole('link', { name: /Save file/ })).toHaveCount(1)
   await guest.close()
 })

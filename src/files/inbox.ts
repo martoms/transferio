@@ -17,13 +17,16 @@ import {
 } from './protocol'
 
 export type Download = FileInfo & { dispose?: () => void } & (
-    { saved: true; blob?: never; preview?: File } | { saved?: never; blob: Blob }
+    | { saved: true; blob?: never; preview?: File; handle?: FileSystemFileHandle }
+    | { saved?: never; blob: Blob }
   )
 type Incoming = Progress & {
   phase: 'offered' | 'choosing' | 'receiving' | 'saving'
   error?: string
 }
 interface Inbox {
+  autoAccept: boolean
+  manualId?: string
   incoming?: Incoming
   received: Download[]
 }
@@ -34,9 +37,10 @@ export const held = (items: Download[]) =>
 export const createInbox = (
   emit: Emit,
   notify: Notify,
-  download?: (blob: Blob, name: string) => void
+  download?: (blob: Blob, name: string) => void,
+  onReceived?: () => void
 ) => {
-  const useInbox = create<Inbox>(() => ({ received: [] }))
+  const useInbox = create<Inbox>(() => ({ autoAccept: true, received: [] }))
   const get = useInbox.getState
   const set = useInbox.setState
   const completed = new Set<string>()
@@ -56,7 +60,7 @@ export const createInbox = (
     writing = false
     parts = []
     batch = []
-    set({ incoming: undefined })
+    set({ incoming: undefined, manualId: undefined })
   }
 
   const decline = (id: string, failed = false) => {
@@ -87,7 +91,14 @@ export const createInbox = (
           const preview = mediaType(destination.name)
             ? await destination.read?.().catch(() => undefined)
             : undefined
-          item = { id, name: safeName(destination.name), size, saved: true, preview }
+          item = {
+            id,
+            name: safeName(destination.name),
+            size,
+            saved: true,
+            preview,
+            handle: destination.handle,
+          }
         }
       } catch {
         if (get().incoming === saving) decline(id, true)
@@ -100,7 +111,8 @@ export const createInbox = (
       parts = []
     }
     completed.add(id)
-    set({ incoming: undefined, received: [item, ...get().received] })
+    set({ incoming: undefined, manualId: undefined, received: [item, ...get().received] })
+    onReceived?.()
     emit({ v: 1, type: 'file-done', id })
     if (item.saved) return notify('File saved.')
     notify('File received. Check downloads or save it from History.')
@@ -146,6 +158,7 @@ export const createInbox = (
         if (get().incoming !== choosing) return
         if (temporary) {
           set({
+            manualId: id,
             incoming: {
               ...current,
               error:
@@ -191,7 +204,12 @@ export const createInbox = (
         return advance(current)
       return
     }
-    set({ incoming: { id, name: safeName(name), size, offset: 0, phase: 'offered' } })
+    const manual = !get().autoAccept || get().manualId === id
+    set({
+      incoming: { id, name: safeName(name), size, offset: 0, phase: 'offered' },
+      manualId: manual ? id : undefined,
+    })
+    if (!manual) return accept(id)
     notify('Incoming file. Accept or decline it.')
   }
 
@@ -247,12 +265,18 @@ export const createInbox = (
     set({ received: [] })
   }
   const completedIds = () => [...completed]
-  const restore = (received: Download[], ids: string[], declined: string[] = []) => {
+  const restore = (
+    received: Download[],
+    ids: string[],
+    declined: string[] = [],
+    autoAccept = true,
+    manualId?: string
+  ) => {
     end()
     clear()
     declined.forEach((id) => skipped.add(id))
     ids.forEach((id) => completed.add(id))
-    set({ received })
+    set({ received, autoAccept, manualId })
   }
   return {
     useInbox,

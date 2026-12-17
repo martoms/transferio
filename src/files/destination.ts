@@ -1,4 +1,5 @@
 export type Destination = {
+  handle?: FileSystemFileHandle
   name: string
   read?: () => Promise<File>
   dispose?: () => void
@@ -18,6 +19,7 @@ export const chooseDestination =
     ? async (suggestedName: string): Promise<Destination> => {
         const handle = await picker.call(window, { suggestedName, startIn: 'downloads' })
         return {
+          handle,
           name: handle.name,
           read: () => handle.getFile(),
           stream: await handle.createWritable(),

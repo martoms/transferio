@@ -2,8 +2,8 @@
   {
     "id": "FILE-001",
     "capability": "file-transfer",
-    "scenario": "Review before sending",
-    "check": "Stage two synthetic files, remove one, check peer and network before sending."
+    "scenario": "Send on selection",
+    "check": "Choose and drop synthetic files. Check immediate offers in order with no Send files action."
   },
   {
     "id": "FILE-002",
@@ -51,7 +51,7 @@
     "id": "FILE-009",
     "capability": "file-transfer",
     "scenario": "File lifetime",
-    "check": "Cancel and accept discard, save twice, restore staged and received files after refresh, verify download bytes and clear recovery on disconnect or replacement."
+    "check": "Cancel and accept discard, save twice, restore queued and received files after refresh, verify download bytes and clear recovery on disconnect or replacement."
   },
   {
     "id": "FILE-010",
@@ -64,5 +64,23 @@
     "capability": "file-transfer",
     "scenario": "Accept and save",
     "check": "Check consent before bytes, cancellation, decline, failed writes, close before receipt, automatic download and saved metadata."
+  },
+  {
+    "id": "FILE-012",
+    "capability": "file-transfer",
+    "scenario": "Automatic receipt",
+    "check": "Check the default, duplicate offers, downloaded bytes, manual opt-out and pending decisions after enabling automatic acceptance and refreshing."
+  },
+  {
+    "id": "FILE-013",
+    "capability": "file-transfer",
+    "scenario": "Show new arrivals",
+    "check": "Check incoming files and texts open the right tab only when closed. Exclude sent, pending and restored items."
+  },
+  {
+    "id": "FILE-014",
+    "capability": "file-transfer",
+    "scenario": "Open local files",
+    "check": "Click filename, use keyboard actions, exercise unsupported formats, verify picker location and no new sends."
   }
 ]
