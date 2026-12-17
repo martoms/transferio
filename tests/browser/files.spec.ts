@@ -126,6 +126,7 @@ test('FILE-001 to FILE-003 | send immediately and receive automatically in both 
   await expect(guest.getByRole('heading', { name: 'Connection ended' })).toBeVisible()
   await openHistory(guest, 'Files')
   await expect(guest.getByRole('link', { name: 'Save file' })).toHaveCount(0)
+  await closeHistory(guest)
   guest.once('dialog', (d) => d.dismiss())
   await guest.getByRole('button', { name: 'New pairing' }).click()
   await openHistory(guest, 'Files')
