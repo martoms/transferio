@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { createCache, type CacheStatus } from './cache'
-import { capacity, maxFile, safeName, slots } from './protocol'
+import { capacity, safeName, slots } from './protocol'
+import type { Download } from './inbox'
 import type { createFiles } from './transfer'
 
-const position = z.int().min(0).max(maxFile)
+const position = z.int().nonnegative()
 const info = z.object({
   id: z.uuid(),
   size: position,
@@ -14,11 +15,14 @@ const upload = copy.extend({ offset: position, needed: position.optional() })
 export const fileSnapshot = z.object({
   secret: z.string().regex(/^[\w-]{43}$/),
   completed: z.array(z.uuid()),
-  received: z.array(copy).max(slots),
+  skipped: z.array(z.uuid()).optional(),
+  received: z.array(copy.extend({ saved: z.literal(true).optional() })).max(slots),
   staged: z.array(upload).max(slots),
   queue: z.array(upload).max(slots),
   pending: position,
-  sent: z.array(info.extend({ delivered: z.boolean() })).max(slots),
+  sent: z
+    .array(info.extend({ delivered: z.boolean(), skipped: z.boolean().optional() }))
+    .max(slots),
 })
 type Snapshot = z.infer<typeof fileSnapshot>
 type Transfers = ReturnType<typeof createFiles>
@@ -36,7 +40,7 @@ export const fileCheckpoint = (
     if (pendingRestore) return
     const { staged, queue } = outbox.useOutbox.getState()
     cache.track([
-      ...inbox.useInbox.getState().received.map((item) => item.blob),
+      ...inbox.useInbox.getState().received.flatMap((item) => (item.saved ? [] : [item.blob])),
       ...queue.map((item) => item.file),
       ...staged.map((item) => item.file),
     ])
@@ -57,10 +61,15 @@ export const fileCheckpoint = (
     return {
       secret: cache.secret,
       completed: inbox.completedIds(),
+      skipped: inbox.skippedIds(),
       sent,
-      received: inbox.useInbox
-        .getState()
-        .received.map(({ blob, ...item }) => ({ ...item, ref: cache.reference(blob) })),
+      received: inbox.useInbox.getState().received.map(({ id, name, size, saved, blob }) => ({
+        id,
+        name,
+        size,
+        saved,
+        ref: blob && cache.reference(blob),
+      })),
       queue: uploads(queue),
       staged: uploads(staged),
       pending: outbox.pendingOffset(),
@@ -86,14 +95,22 @@ export const fileCheckpoint = (
       }
       return result
     }
-    const received = await load(saved.received, capacity)
+    const buffered = await load(
+      saved.received.filter((item) => !item.saved),
+      capacity
+    )
+    const received: Download[] = []
+    for (const { id, name, size, saved: onDisk } of saved.received) {
+      if (onDisk) received.push({ id, name, size, saved: true })
+      else {
+        const restored = buffered.find((item) => item.id === id)
+        if (restored) received.push({ id, name, size, blob: restored.file })
+      }
+    }
     const queue = await load(saved.queue, 2 * capacity)
     const staged = await load(saved.staged, 2 * capacity)
     signal.throwIfAborted()
-    inbox.restore(
-      received.map(({ file, ...item }) => ({ ...item, blob: file })),
-      saved.completed
-    )
+    inbox.restore(received, saved.completed, saved.skipped)
     const pending = queue[0]?.id === saved.queue[0]?.id ? saved.pending : 0
     outbox.restore({ staged, queue, sent: saved.sent }, pending)
     pendingRestore = undefined

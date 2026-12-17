@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import {
+  batchEnd,
   chunkSize,
-  maxFile,
+  encodeChunk,
   safeName,
   slots,
   type Emit,
@@ -10,8 +11,8 @@ import {
   type Progress,
 } from './protocol'
 
-type Upload = Progress & { file: File }
-type Result = FileInfo & { delivered: boolean }
+type Upload = Progress & { file: File; started?: boolean }
+type Result = FileInfo & { delivered: boolean; skipped?: boolean }
 interface Outbox {
   supported: boolean
   staged: Upload[]
@@ -38,7 +39,8 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
     let skipped = 0
     for (const file of files) {
       if (
-        file.size > maxFile ||
+        !Number.isSafeInteger(file.size) ||
+        file.size < 0 ||
         file.name.length > 255 ||
         staged.length + get().queue.length >= slots
       ) {
@@ -54,9 +56,7 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
       })
     }
     const warning = skipped
-      ? 'Skipped ' +
-        skipped +
-        '. Limit each file to 50 MiB, names to 255 characters and the queue to 100 files.'
+      ? 'Skipped ' + skipped + '. Limit names to 255 characters and the queue to 100 files.'
       : ''
     set({ staged, warning })
     notify(warning || 'Files selected. Review them before sending.')
@@ -80,17 +80,23 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
     notify('Files queued.')
   }
 
-  const finish = (delivered: boolean) => {
+  const finish = (delivered: boolean, skipped = false) => {
     const { id, name, size } = active()
     pending = 0
     canRestart = false
     reading = undefined
     set({
       queue: get().queue.slice(1),
-      sent: [{ id, name, size, delivered }, ...get().sent].slice(0, slots),
+      sent: [{ id, name, size, delivered, skipped }, ...get().sent].slice(0, slots),
     })
-    if (!delivered) emit({ v: 1, type: 'file-stop', id })
-    notify(delivered ? 'File delivered.' : 'Could not read the file. Select it again.')
+    if (!delivered && !skipped) emit({ v: 1, type: 'file-stop', id })
+    notify(
+      skipped
+        ? 'File not accepted or save failed.'
+        : delivered
+          ? 'File delivered.'
+          : 'Could not read the file. Select it again.'
+    )
     offer()
   }
 
@@ -100,24 +106,30 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
     if (
       reading ||
       offset >= current.size ||
-      (offset !== current.offset && offset !== pending && !(canRestart && offset === 0))
+      offset % chunkSize !== 0 ||
+      (offset !== current.offset &&
+        offset !== pending &&
+        !(canRestart && (offset === 0 || (offset > current.offset && offset < pending))))
     )
       return
     canRestart = false
-    const item = { ...current, offset, needed: undefined }
+    const item = { ...current, offset, needed: undefined, started: true }
     set({ queue: [item, ...get().queue.slice(1)] })
     reading = item
-    const end = Math.min(offset + chunkSize, item.size)
+    const end = batchEnd(offset, item.size)
     try {
       const bytes = await item.file.slice(offset, end).arrayBuffer()
       if (reading !== item) return
       if (bytes.byteLength !== end - offset) return finish(false)
-      const data = btoa(String.fromCharCode(...new Uint8Array(bytes)))
-      pending = end
-      reading = undefined
       clearTimeout(timer)
       timer = setTimeout(offer, 15000)
-      emit({ v: 1, type: 'file-chunk', id: item.id, offset, data })
+      for (let start = offset; start < end; start += chunkSize) {
+        if (reading !== item) return
+        pending = Math.min(end, start + chunkSize)
+        const data = encodeChunk(new Uint8Array(bytes, start - offset, pending - start))
+        emit({ v: 1, type: 'file-chunk', id: item.id, offset: start, data })
+      }
+      reading = undefined
     } catch {
       if (reading === item) finish(false)
     }
@@ -161,6 +173,7 @@ export const createOutbox = (emit: Emit, notify: Notify) => {
     next,
     full,
     done,
+    skip: () => finish(false, true),
     suspend,
     end,
     restore,

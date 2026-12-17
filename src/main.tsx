@@ -1,3 +1,4 @@
+import { sweepTemporary } from './files/temporary'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './style.css'
@@ -15,6 +16,7 @@ const openPage = () => {
   if (entry) begin(entry)
   else disconnect('Invalid invitation. Ask for a new link.', 'error')
 }
+void sweepTemporary()
 openPage()
 window.addEventListener('hashchange', () => {
   if (!location.hash) return

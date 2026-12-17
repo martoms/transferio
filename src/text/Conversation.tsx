@@ -1,5 +1,4 @@
-import { Copy, RefreshCw, RotateCcw, SendHorizontal, Trash2, Unplug } from 'lucide-react'
-import { useState } from 'react'
+import { Files, MessageSquare, RotateCcw, SendHorizontal, Unplug } from 'lucide-react'
 import {
   announce,
   begin,
@@ -9,43 +8,13 @@ import {
   useSession,
   write,
 } from '../pairing/session'
-import { ChooseFiles } from '../files/Picker'
-import { FilePanel } from '../files/Panel'
+import { ChooseFiles, Staged } from '../files/Picker'
+import { ActiveTransfers } from '../files/Panel'
 import { Button } from '../ui/Button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/Tabs'
+import { HistorySheet } from './HistorySheet'
 import { history } from './history'
 import './conversation.css'
-
-const copy = async (text: string, denied: (value: boolean) => void, button: HTMLButtonElement) => {
-  try {
-    await navigator.clipboard.writeText(text)
-    denied(false)
-    announce('Message copied.')
-  } catch {
-    denied(true)
-    const content = button.closest('li')?.querySelector('pre')
-    const selection = window.getSelection()
-    if (content && selection) {
-      const range = document.createRange()
-      range.selectNodeContents(content)
-      selection.removeAllRanges()
-      selection.addRange(range)
-    }
-    announce('Clipboard unavailable. Select the text and copy it manually.')
-  }
-}
-
-const CopyAction = ({ text }: { text: string }) => {
-  const [denied, setDenied] = useState(false)
-  return (
-    <>
-      <Button variant="quiet" onClick={(event) => copy(text, setDenied, event.currentTarget)}>
-        <Copy aria-hidden="true" />
-        Copy
-      </Button>
-      {denied && <p>Use your device’s Copy command on the selected message.</p>}
-    </>
-  )
-}
 
 const Composer = () => {
   const draft = history.useHistory((s) => s.draft)
@@ -55,7 +24,7 @@ const Composer = () => {
   }
   return (
     <form
-      className="panel composer"
+      className="message-form"
       onSubmit={(e) => {
         e.preventDefault()
         send()
@@ -63,7 +32,6 @@ const Composer = () => {
     >
       <div className="row">
         <label htmlFor="message">Message</label>
-        <ChooseFiles />
       </div>
       <textarea
         id="message"
@@ -97,7 +65,7 @@ export const Conversation = () => {
   const phase = useSession((s) => s.phase)
   const missingFiles = useSession((s) => s.missingFiles)
   const cacheStatus = useSession((s) => s.cacheStatus)
-  const { items, draft } = history.useHistory()
+  const draft = history.useHistory((s) => s.draft)
   const ended = phase === 'ended' || phase === 'error'
   const leave = () => {
     const { staged, queue } = files.outbox.useOutbox.getState()
@@ -109,12 +77,6 @@ export const Conversation = () => {
     disconnect()
   }
   const ready = phase === 'ready'
-  const clear = () => {
-    if (!window.confirm('Clear all messages in this tab? You can’t undo this.')) return
-    history.clear()
-    document.getElementById(ended ? 'new-pairing' : 'history')?.focus()
-    announce('History cleared in this tab.')
-  }
   return (
     <div className="conversation">
       <div className="row">
@@ -130,77 +92,42 @@ export const Conversation = () => {
           </Button>
         )}
       </div>
-      {(!ended || draft) && <Composer />}
+      <ActiveTransfers />
+      <div className="panel composer">
+        <Tabs defaultValue={ended ? 'text' : 'files'} key={ended ? 'ended' : 'connected'}>
+          <div className="row composer-tools">
+            {!ended && (
+              <TabsList aria-label="Send">
+                <TabsTrigger value="files">
+                  <Files aria-hidden="true" />
+                  Files
+                </TabsTrigger>
+                <TabsTrigger value="text">
+                  <MessageSquare aria-hidden="true" />
+                  Text
+                </TabsTrigger>
+              </TabsList>
+            )}
+            <HistorySheet />
+          </div>
+          {!ended && (
+            <TabsContent value="files" className="files">
+              <ChooseFiles />
+              <Staged />
+            </TabsContent>
+          )}
+          {(!ended || draft) && (
+            <TabsContent value="text">
+              <Composer />
+            </TabsContent>
+          )}
+        </Tabs>
+      </div>
       {missingFiles && (
         <p role="alert">
           Some files couldn’t be restored. Select them again or ask the other device to resend them.
         </p>
       )}
-      <FilePanel />
-      <section className="transcript" aria-labelledby="history">
-        <div className="row">
-          <h2 id="history" tabIndex={-1}>
-            Text history
-          </h2>
-          {items.length > 0 && (
-            <Button variant="quiet" onClick={clear}>
-              Clear all
-            </Button>
-          )}
-        </div>
-        {!items.length ? (
-          <p>Messages you send and receive will appear here.</p>
-        ) : (
-          <ol>
-            {[...items].reverse().map(({ id, state, text }) => (
-              <li key={(state === 'received' ? 'in-' : 'out-') + id}>
-                <div className="row">
-                  <strong>{state === 'received' ? 'Received' : 'You'}</strong>
-                  {state !== 'received' && (
-                    <span>{state === 'pending' ? 'Unconfirmed' : 'Delivered'}</span>
-                  )}
-                </div>
-                <pre tabIndex={0} dir="auto">
-                  {text}
-                </pre>
-                <div className="message-actions flex items-center flex-wrap">
-                  {state === 'pending' && ready && (
-                    <Button
-                      variant="quiet"
-                      onClick={(event) => {
-                        const copyButton = event.currentTarget.nextElementSibling
-                        if (copyButton instanceof HTMLButtonElement) copyButton.focus()
-                        announce(
-                          history.retry(id, write)
-                            ? 'Retried. Waiting for a receipt.'
-                            : 'Could not retry.'
-                        )
-                      }}
-                    >
-                      <RefreshCw aria-hidden="true" />
-                      Retry
-                    </Button>
-                  )}
-                  <CopyAction text={text} />
-                  <Button
-                    variant="quiet"
-                    onClick={() => {
-                      if (window.confirm('Remove this message from this tab?')) {
-                        history.remove(id, state === 'received' ? 'received' : 'sent')
-                        document.getElementById('history')?.focus()
-                        announce('Message removed from this tab.')
-                      }
-                    }}
-                  >
-                    <Trash2 aria-hidden="true" />
-                    Remove
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
       <div className="lifetime">
         <p aria-live="polite">
           {ended
@@ -208,8 +135,8 @@ export const Conversation = () => {
             : cacheStatus === 'saving'
               ? 'Preparing files for refresh. Keep this tab open.'
               : cacheStatus === 'limited'
-                ? 'Some files won’t survive a refresh. Save them first.'
-                : 'Refresh to reconnect. Save important files before closing this tab.'}
+                ? 'Some files won’t survive a refresh. Keep this tab open until saving finishes.'
+                : 'Refresh to reconnect. History stays in this tab.'}
         </p>
         {!ended && (
           <Button variant="quiet" onClick={startOver}>

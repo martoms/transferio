@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { createFiles } from '../../src/files/transfer'
-import { chunkSize, type Packet } from '../../src/files/protocol'
+import { batchSize, chunkSize, type Packet } from '../../src/files/protocol'
 
 const pair = () => {
   const sender = createFiles(vi.fn())
@@ -20,7 +20,9 @@ const pair = () => {
     connect()
   }
   const advance = async () => {
-    receiver.receive(toReceiver.shift())
+    await receiver.receive(toReceiver.shift())
+    const incoming = receiver.inbox.useInbox.getState().incoming
+    if (incoming?.phase === 'offered') await receiver.inbox.accept(incoming.id)
     await sender.receive(toSender.shift())
   }
   connect()
@@ -45,6 +47,7 @@ test('FILE-003, FILE-007, FILE-008 | receiver controls resume and remembers a di
   receiver.receive(toReceiver.shift())
   expect(toSender[0].type).toBe('file-done')
   const file = inbox().received[0]
+  if (!file.blob) throw new Error('Expected buffered file')
   expect(new Uint8Array(await file.blob.arrayBuffer()).every((b, i) => b === bytes[i])).toBe(true)
   expect(file.blob.size).toBe(bytes.length)
   expect(outbox.useOutbox.getState().sent).toHaveLength(0)
@@ -69,6 +72,7 @@ test('FILE-009 | a read that resolves after reset cannot reach the replacement p
   sender.outbox.stage([file])
   sender.outbox.send()
   receiver.receive(toReceiver.shift())
+  await receiver.inbox.accept(sender.outbox.active().id)
   const reading = sender.receive(toSender.shift())
   sender.reset()
   restart()
@@ -90,10 +94,90 @@ test('FILE-003 | skip an unreadable source and deliver the next queued file', as
   await advance()
   await advance()
   await advance()
-  expect(receiver.inbox.useInbox.getState().received[0].blob.size).toBe(0)
+  expect(receiver.inbox.useInbox.getState().received[0].blob?.size).toBe(0)
   expect(sender.outbox.useOutbox.getState().sent.map((f) => f.delivered)).toEqual([true, false])
   receiver.end()
   expect(receiver.inbox.useInbox.getState().received).toHaveLength(1)
   receiver.reset()
   expect(receiver.hasItems()).toBe(false)
+})
+
+test('FILE-011 | decline releases queue, write once across reconnect, wait for disk close', async () => {
+  const { sender, receiver, toReceiver, toSender, restart } = pair()
+  sender.outbox.stage([new File([], 'skip'), new File(['ok'], 'sample')])
+  sender.outbox.send()
+  receiver.receive(toReceiver.shift())
+  receiver.inbox.decline(sender.outbox.active().id)
+  sender.receive(toSender.shift())
+  receiver.receive(toReceiver.shift())
+  const id = sender.outbox.active().id
+  let finish!: () => void
+  const closing = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  const stream = {
+    write: vi.fn().mockResolvedValue(undefined),
+    close: () => closing,
+    abort: vi.fn(),
+  }
+  await receiver.inbox.accept(id, async () => ({ name: 'chosen', stream }))
+  await sender.receive(toSender.shift())
+  const last = receiver.receive(toReceiver.shift())
+  await Promise.resolve()
+  restart()
+  receiver.receive(toReceiver.shift())
+  expect(toSender).toHaveLength(0)
+  expect(stream.write).toHaveBeenCalledExactlyOnceWith(new TextEncoder().encode('ok'))
+  finish()
+  await last
+  sender.receive(toSender.shift())
+  expect(sender.outbox.useOutbox.getState().sent.map((i) => i.delivered)).toEqual([true, false])
+  expect(receiver.inbox.useInbox.getState().received).toEqual([
+    { id, name: 'chosen', size: 2, saved: true },
+  ])
+  receiver.reset()
+  sender.reset()
+})
+
+test('FILE-007, FILE-011 | resume a partial disk batch and commit exactly the offered bytes', async () => {
+  const { sender, receiver, toReceiver, toSender, restart } = pair()
+  const bytes = new Uint8Array(batchSize + 9).map((_, i) => i % 251)
+  sender.outbox.stage([new File([bytes], 'sample')])
+  sender.outbox.send()
+  receiver.receive(toReceiver.shift())
+  const writes: BlobPart[] = []
+  const read = vi.fn()
+  const stream = {
+    write: vi.fn(async (data: BlobPart) => {
+      writes.push(data)
+    }) as unknown as FileSystemWritableFileStream['write'],
+    close: async () => {},
+    abort: async () => {},
+  }
+  await receiver.inbox.accept(sender.outbox.active().id, async () => ({
+    name: 'saved.bin',
+    read,
+    stream,
+  }))
+  await sender.receive(toSender.shift())
+  expect(toReceiver.length).toBe(8)
+  await receiver.receive(toReceiver.shift())
+  expect(writes).toHaveLength(0)
+  restart()
+  await receiver.receive(toReceiver.shift())
+  expect(toSender[0]).toMatchObject({ type: 'file-next', offset: chunkSize })
+  await sender.receive(toSender.shift())
+  while (toReceiver.length) await receiver.receive(toReceiver.shift())
+  expect(toSender).toHaveLength(1)
+  expect(toSender[0]).toMatchObject({ type: 'file-next', offset: batchSize })
+  await sender.receive(toSender.shift())
+  await receiver.receive(toReceiver.shift())
+  sender.receive(toSender.shift())
+  const output = await new Blob(writes).arrayBuffer()
+  expect(output.byteLength).toBe(bytes.length)
+  expect(new Uint8Array(output).every((value, i) => value === bytes[i])).toBe(true)
+  expect(read).not.toHaveBeenCalled()
+  expect(sender.outbox.useOutbox.getState().sent[0].delivered).toBe(true)
+  sender.reset()
+  receiver.reset()
 })

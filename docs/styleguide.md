@@ -26,9 +26,9 @@ Check both themes at 320 CSS pixels, 200% text enlargement and 400% zoom. Measur
 
 ## Code
 
-The connected view puts the composer before the most recent messages. Show pending sends as unconfirmed and use a visible Retry control. Render peer input in a wrapping plain-text block. Keep status announcements brief and independent of clipboard contents.
+The composer opens on Files. Place the drop zone and Choose files together. Text preserves its draft across tab changes. Keep active offers above the composer. Put the total count on History and separate counts on the two tabs inside the dismissible right sheet. Keep pending messages retryable and render peer text in wrapping plain-text blocks.
 
-Keep Choose files beside the message label and Send files with the reviewed selection. Separate pending transfers and downloads from text history. Wrap long names in isolated bidirectional text. Use labeled native progress bars and announce transitions without names. Keep Save file and Remove from Transferio distinct. Restore keyboard focus when a selection or the last download disappears.
+Use an explicit accept or decline action per offer. Distinguish Saved from a requested browser download. Show received media previews when decodable and use type icons otherwise. Isolate filenames, expose full names on hover and focus, and wrap them on narrow screens. Keep progress labeled and avoid announcing each increment.
 
 Use TypeScript for browser and protocol code. Prefer named arrow functions, small modules and explicit boundaries between UI, transport and persistence. Omit semicolons unless required to avoid parsing ambiguity. Render peer strings as text and validate message shapes before updating UI.
 
