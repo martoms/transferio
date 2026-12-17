@@ -82,5 +82,11 @@
     "capability": "file-transfer",
     "scenario": "Open local files",
     "check": "Click filename, use keyboard actions, exercise unsupported formats, verify picker location and no new sends."
+  },
+  {
+    "id": "FILE-015",
+    "capability": "file-transfer",
+    "scenario": "Download action in History",
+    "check": "Verify the accepted file downloads once and History retains preview and removal controls without a second download action."
   }
 ]
