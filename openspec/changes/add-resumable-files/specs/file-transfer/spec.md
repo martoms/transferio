@@ -8,12 +8,17 @@ Share files directly between two approved tabs with temporary storage and recove
 The app SHALL send files only on explicit request over a verified direct connection. Keep file contents and names off the signaling service.
 
 #### Scenario: Review before sending
-- **WHEN** a verified user selects several files
+- **WHEN** a verified user drops or chooses several files on the default Files tab
 - **THEN** show their names and sizes locally, allow removal and reveal nothing to the peer until Send files
 
 #### Scenario: Consent and compatibility
 - **WHEN** verification is incomplete or the peer lacks file support
 - **THEN** do not transfer files and preserve text for a verified older peer
+
+#### Scenario: Accept and save
+- **WHEN** a file is offered
+- **THEN** wait for explicit acceptance before requesting bytes, allow cancellation or decline, and advance the queue on decline
+- **AND** stream into the chosen destination, confirming only after successful close, or request a browser download with a manual fallback if the picker is unavailable
 
 #### Scenario: Direct delivery
 - **WHEN** either side sends files including an empty file
@@ -22,12 +27,12 @@ The app SHALL send files only on explicit request over a verified direct connect
 ### Requirement: Bounded reception
 Each tab SHALL enforce file and storage limits and validate peer data.
 
-#### Scenario: Skip oversized selections
-- **WHEN** a selection includes files over 50 MiB
-- **THEN** explain the skipped items and allow the remaining files through
+#### Scenario: Transfer large selections
+- **WHEN** a selection includes large files
+- **THEN** stream files without a fixed size cutoff, bound memory, and report insufficient local storage
 
 #### Scenario: Pause for space
-- **WHEN** another file would exceed 100 MiB or 100 received entries
+- **WHEN** another file would exceed 100 MiB of retained payloads or 100 received entries
 - **THEN** pause that direction before receiving bytes, explain the shortfall and keep messages usable
 
 #### Scenario: Untrusted records
@@ -55,4 +60,5 @@ File controls SHALL support keyboard and touch input, readable status and reflow
 
 #### Scenario: Accessible file controls
 - **WHEN** someone operates file controls using the keyboard on a narrow screen
-- **THEN** show visible focus, wrapping names and meaningful status updates in both themes
+- **THEN** show visible focus, full names on hover, media thumbnails or file-type icons and meaningful status updates in both themes
+- **AND** allow switching between Files and Text without losing work and opening and dismissing counted transfer history

@@ -1,11 +1,11 @@
 import { memo, useEffect, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
-import { announce, files } from '../pairing/session'
+import { announce, files, useSession } from '../pairing/session'
 import { Button } from '../ui/Button'
 import { held, type Download as ReceivedFile } from './inbox'
-import type { Progress } from './protocol'
+import { bufferThreshold, type Progress } from './protocol'
 import { FileName, sizeLabel } from './FileName'
-import { Staged } from './Picker'
+import { chooseDestination } from './destination'
 import './files.css'
 
 const { inbox, outbox } = files
@@ -38,12 +38,19 @@ const Transfer = ({ item, receiving = false }: { item: Progress; receiving?: boo
 const Received = memo(({ item }: { item: ReceivedFile }) => {
   const [url, setUrl] = useState<string>()
   useEffect(() => {
+    if (!item.blob) return
     const href = URL.createObjectURL(item.blob)
     setUrl(href)
     return () => URL.revokeObjectURL(href)
   }, [item.blob])
   const remove = () => {
-    if (!window.confirm('Remove this file from Transferio? Save a copy first if you need it.'))
+    if (
+      !window.confirm(
+        item.saved
+          ? 'Remove this entry from History? Your saved file will stay on disk.'
+          : 'Remove this file from Transferio? Save a copy first if you need it.'
+      )
+    )
       return
     inbox.remove(item.id)
     if (!inbox.useInbox.getState().incoming) announce('File removed from this tab.')
@@ -57,13 +64,17 @@ const Received = memo(({ item }: { item: ReceivedFile }) => {
   }
   return (
     <li>
-      <FileName file={item} />
+      <FileName file={item} source={item.saved ? item.preview : item.blob} />
       <div className="file-actions">
-        <Button asChild variant="outline">
-          <a href={url} download={item.name} aria-label={'Save file ' + item.name}>
-            <Download aria-hidden="true" /> Save file
-          </a>
-        </Button>
+        {item.saved ? (
+          <strong>Saved</strong>
+        ) : (
+          <Button asChild variant="outline">
+            <a href={url} download={item.name} aria-label={'Save file ' + item.name}>
+              <Download aria-hidden="true" /> Save file
+            </a>
+          </Button>
+        )}
         <Button variant="quiet" onClick={remove}>
           <Trash2 aria-hidden="true" /> Remove from Transferio
         </Button>
@@ -72,45 +83,114 @@ const Received = memo(({ item }: { item: ReceivedFile }) => {
   )
 })
 
-export const FilePanel = () => {
-  const { incoming, received } = inbox.useInbox()
-  const { queue, sent, staged, warning } = outbox.useOutbox()
-  if (!incoming && !received.length && !queue.length && !sent.length && !staged.length && !warning)
-    return null
+export const ActiveTransfers = () => {
+  const incoming = inbox.useInbox((s) => s.incoming)
+  const queue = outbox.useOutbox((s) => s.queue)
+  const ready = useSession((s) => s.phase === 'ready')
+  if (!incoming && !queue.length) return null
   return (
-    <section className="files" aria-labelledby="file-heading">
-      <div className="row">
-        <h2 id="file-heading" tabIndex={-1}>
-          Files
-        </h2>
-        {received.length > 0 && <p>{sizeLabel(held(received))} of 100 MiB received</p>}
-      </div>
-      <Staged />
-      {received.length > 0 && (
-        <p>Save files before closing this tab. Remove them here to free space.</p>
-      )}
+    <section className="files active-transfers" aria-label="Active transfers">
       <ul>
-        {incoming && <Transfer item={incoming} receiving />}
+        {incoming &&
+          (incoming.phase === 'receiving' ? (
+            <Transfer item={incoming} receiving />
+          ) : (
+            <li className="offer">
+              <strong>{incoming.phase === 'saving' ? 'Saving…' : 'Incoming file'}</strong>
+              <FileName file={incoming} />
+              {incoming.phase === 'offered' && (
+                <>
+                  {incoming.error && <p className="file-warning">{incoming.error}</p>}
+                  {!chooseDestination && (
+                    <p>Your browser will request a download when the file arrives.</p>
+                  )}
+                  {(!chooseDestination || incoming.error) && incoming.size > bufferThreshold && (
+                    <p>
+                      This download uses temporary browser storage. Remove it from History after
+                      saving. If the tab closes unexpectedly, Transferio will try to clear the copy
+                      on your next visit.
+                    </p>
+                  )}
+                  <div className="file-actions">
+                    <Button
+                      disabled={!ready}
+                      onClick={() => void inbox.accept(incoming.id, chooseDestination)}
+                    >
+                      <Download aria-hidden="true" />{' '}
+                      {chooseDestination ? 'Accept and save' : 'Accept and download'}
+                    </Button>
+                    {incoming.error && chooseDestination && (
+                      <Button
+                        variant="outline"
+                        disabled={!ready}
+                        onClick={() => void inbox.accept(incoming.id)}
+                      >
+                        Accept and download
+                      </Button>
+                    )}
+                    <Button
+                      variant="quiet"
+                      disabled={!ready}
+                      onClick={() => inbox.decline(incoming.id)}
+                    >
+                      Decline
+                    </Button>
+                  </div>
+                </>
+              )}
+              {incoming.phase === 'choosing' && <p>Choose a save location…</p>}
+            </li>
+          ))}
         {queue.map((item, i) =>
-          i === 0 ? (
+          i === 0 && (item.started || item.needed !== undefined) ? (
             <Transfer key={item.id} item={item} />
           ) : (
             <li className="file-row" key={item.id}>
               <FileName file={item} />
-              <span>Queued</span>
+              <span>{i === 0 ? 'Waiting for acceptance' : 'Queued'}</span>
             </li>
           )
         )}
+      </ul>
+    </section>
+  )
+}
+
+export const FileHistory = () => {
+  const received = inbox.useInbox((s) => s.received)
+  const sent = outbox.useOutbox((s) => s.sent)
+  return (
+    <section className="files" aria-labelledby="file-heading">
+      <h3 id="file-heading" tabIndex={-1}>
+        Received files
+      </h3>
+      {!received.length && <p>No files received yet.</p>}
+      {received.some((item) => !item.saved) && (
+        <p>
+          {sizeLabel(held(received))} of 100 MiB buffered. If a download didn’t start, choose Save
+          file.
+        </p>
+      )}
+      <ul>
         {received.map((item) => (
           <Received key={item.id} item={item} />
         ))}
-        {sent.map((item) => (
-          <li className="file-row" key={'sent-' + item.id}>
-            <FileName file={item} />
-            <span>{item.delivered ? 'Delivered' : 'Read failed'}</span>
-          </li>
-        ))}
       </ul>
+      {!!sent.length && (
+        <>
+          <h3>Sent files</h3>
+          <ul>
+            {sent.map((item) => (
+              <li className="file-row" key={item.id}>
+                <FileName file={item} />
+                <span>
+                  {item.delivered ? 'Delivered' : item.skipped ? 'Not saved' : 'Read failed'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   )
 }

@@ -1,15 +1,24 @@
 import { z } from 'zod'
 
 export const MiB = 1024 * 1024
-export const maxFile = 50 * MiB
+export const bufferThreshold = 50 * MiB
 export const capacity = 100 * MiB
 export const slots = 100
 export const chunkSize = 32 * 1024
 
+export const batchSize = 8 * chunkSize
+export const batchEnd = (offset: number, size: number) =>
+  Math.min(size, offset + (batchSize - (offset % batchSize)))
+
+export const encodeChunk = (bytes: Uint8Array) => {
+  if ('toBase64' in bytes && typeof bytes.toBase64 === 'function') return bytes.toBase64() as string
+  return btoa(String.fromCharCode(...bytes))
+}
+
 const base = { v: z.literal(1), id: z.uuid() }
-const offset = z.int().min(0).max(maxFile)
+const offset = z.int().nonnegative()
 const packet = z.discriminatedUnion('type', [
-  z.strictObject({ v: z.literal(1), type: z.literal('files-ready'), active: z.uuid().nullable() }),
+  z.strictObject({ v: z.literal(2), type: z.literal('files-ready'), active: z.uuid().nullable() }),
   z.strictObject({
     ...base,
     type: z.literal('file-offer'),
@@ -28,6 +37,7 @@ const packet = z.discriminatedUnion('type', [
       .max(4 * Math.ceil(chunkSize / 3)),
   }),
   z.strictObject({ ...base, type: z.literal('file-done') }),
+  z.strictObject({ ...base, type: z.literal('file-skip') }),
   z.strictObject({ ...base, type: z.literal('file-stop') }),
 ])
 
@@ -54,8 +64,16 @@ export const safeName = (name: string) => {
 export const decodeChunk = (data: string, length: number) => {
   if (data.length !== 4 * Math.ceil(length / 3)) return
   try {
+    if ('fromBase64' in Uint8Array && typeof Uint8Array.fromBase64 === 'function') {
+      const bytes = Uint8Array.fromBase64(data) as Uint8Array<ArrayBuffer>
+      if (bytes.length === length) return bytes
+      return
+    }
     const raw = atob(data)
-    if (raw.length === length) return Uint8Array.from(raw, (c) => c.charCodeAt(0))
+    if (raw.length !== length) return
+    const bytes = new Uint8Array(length)
+    for (let i = 0; i < length; i++) bytes[i] = raw.charCodeAt(i)
+    return bytes
   } catch {
     // A malformed chunk must not advance the accepted offset.
   }
