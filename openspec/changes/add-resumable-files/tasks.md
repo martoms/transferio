@@ -19,3 +19,4 @@
 ## 4. Automatic transfers
 
 - [x] 4.1 Verify immediate send, automatic and manual receipt, history opening, and local file actions.
+- [x] 4.2 Remove the duplicate History download action and update guides, screenshot, and scenario coverage.
