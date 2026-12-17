@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react'
+import { memo } from 'react'
 import { Download, Trash2 } from 'lucide-react'
 import { announce, files, useSession } from '../pairing/session'
 import { Button } from '../ui/Button'
@@ -37,19 +37,12 @@ const Transfer = ({ item, receiving = false }: { item: Progress; receiving?: boo
 }
 
 const Received = memo(({ item }: { item: ReceivedFile }) => {
-  const [url, setUrl] = useState<string>()
-  useEffect(() => {
-    if (!item.blob) return
-    const href = URL.createObjectURL(item.blob)
-    setUrl(href)
-    return () => URL.revokeObjectURL(href)
-  }, [item.blob])
   const remove = () => {
     if (
       !window.confirm(
         item.saved
           ? 'Remove this entry from History? Your saved file will stay on disk.'
-          : 'Remove this file from Transferio? Save a copy first if you need it.'
+          : 'Remove this file from Transferio? Make sure the browser download completed first.'
       )
     )
       return
@@ -73,13 +66,6 @@ const Received = memo(({ item }: { item: ReceivedFile }) => {
         status={item.saved ? 'Saved' : undefined}
       />
       <div className="file-actions">
-        {!item.saved && (
-          <Button asChild variant="outline">
-            <a href={url} download={item.name} aria-label={'Save file ' + item.name}>
-              <Download aria-hidden="true" /> Save file
-            </a>
-          </Button>
-        )}
         <Button variant="quiet" aria-label="Remove from Transferio" onClick={remove}>
           <Trash2 aria-hidden="true" /> Remove
         </Button>
@@ -172,8 +158,8 @@ export const FileHistory = () => {
       {!received.length && <p>No files received yet.</p>}
       {received.some((item) => !item.saved) && (
         <p>
-          {sizeLabel(held(received))} of 100 MiB buffered. If a download didn’t start, choose Save
-          file.
+          {sizeLabel(held(received))} of 100 MiB buffered. Downloads start automatically after each
+          file arrives.
         </p>
       )}
       {received.some((item) => item.dispose) && (

@@ -115,7 +115,7 @@ export const createInbox = (
     onReceived?.()
     emit({ v: 1, type: 'file-done', id })
     if (item.saved) return notify('File saved.')
-    notify('File received. Check downloads or save it from History.')
+    notify('File received. Check your browser downloads.')
     download?.(item.blob, name)
   }
 
