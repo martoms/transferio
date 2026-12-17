@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { FolderOpen, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../ui/Button'
 import { FileName } from './FileName'
 import { mediaType } from './media'
@@ -78,6 +78,19 @@ const Preview = ({ name, blob }: LocalFile) => {
 export const FileAccess = ({ item, source, handle, downloaded, status }: Access) => {
   const [view, setView] = useState<LocalFile | string>()
   const trigger = useRef<HTMLButtonElement>(null)
+  // Handle Escape before the sheet, including the first frame before Radix
+  // registers the nested dialog with its document-level dismissal handler.
+  useLayoutEffect(() => {
+    if (!view) return
+    const closePreview = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing) return
+      event.preventDefault()
+      event.stopPropagation()
+      setView(undefined)
+    }
+    window.addEventListener('keydown', closePreview, true)
+    return () => window.removeEventListener('keydown', closePreview, true)
+  }, [view])
   const folderLabel = handle || downloaded ? 'Open folder' : 'Locate file manually'
   const guide = downloaded
     ? 'Open your browser’s Downloads and choose Show in folder. On a phone, check Downloads in the Files app.'

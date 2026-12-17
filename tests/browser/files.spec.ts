@@ -454,6 +454,8 @@ test('FILE-012 to FILE-014 | preview local files, browse Downloads and keep an o
   await folder.click()
   await expect(guest.locator('.file-view')).toContainText('Show in folder')
   await guest.keyboard.press('Escape')
+  await expect(folder).toBeFocused()
+  await arrived(guest, 'Files')
   await textTab(page)
   await page.getByLabel('Message', { exact: true }).fill('new')
   await page.getByLabel('Message', { exact: true }).press('Control+Enter')
