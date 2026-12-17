@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.1] - 2026-12-17
+
+Received files still download automatically. History keeps them for previews and removal without another download action.
+
+### Changed
+
+- Removed the redundant **Save file** action from received-file History. Automatic browser downloads still start when files arrive; History keeps previews and removal controls.
+- Updated the screenshot and download guidance. If a browser blocks a download, check its Downloads view or permission settings.
+
+### Known limitations
+
+- Browser policies may block or prompt for downloads. Large automatic downloads use temporary browser storage and depend on available quota.
+- Preview support depends on the browser and file format. Other files need a compatible app. Files over 50 MiB skip refresh recovery. Keep both tabs open until transfers finish.
+
 ## [1.1.0] - 2026-12-17
 
 Choose or drop files to send them immediately. The receiving browser requests a download automatically, and History opens when a file or message arrives.
