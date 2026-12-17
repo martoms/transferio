@@ -10,7 +10,7 @@ test.use({ extraHTTPHeaders })
 const pair = async (page: Page, browser: Browser, bothSupportFiles = true, direct = false) => {
   const context = await browser.newContext({
     viewport: { width: 375, height: 780 },
-    extraHTTPHeaders,
+    extraHTTPHeaders: { 'x-transferio-suite': 'file-guest' },
   })
   const guest = await context.newPage()
   if (!direct) {

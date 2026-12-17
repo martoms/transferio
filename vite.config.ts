@@ -19,7 +19,10 @@ export default defineConfig(({ mode }) => ({
           const isolated =
             mode === 'acceptance' &&
             source === '127.0.0.1' &&
-            (suite === 'files' || suite === 'invitation' || suite === 'reload')
+            (suite === 'files' ||
+              suite === 'file-guest' ||
+              suite === 'invitation' ||
+              suite === 'reload')
           return serve(req, res, store, isolated ? 'local-' + suite : source)
         })
       },
