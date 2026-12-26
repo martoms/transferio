@@ -14,6 +14,8 @@ export default defineConfig([
     '**/.vercel/**',
     '**/graphify-out/**',
     '**/coverage/**',
+    '**/android/.gradle/**',
+    '**/android/**/build/**',
     '**/dist/**',
     '**/test-results/**',
     '**/playwright-report/**',

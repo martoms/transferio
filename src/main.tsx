@@ -16,6 +16,12 @@ const openPage = () => {
   if (entry) begin(entry)
   else disconnect('Invalid invitation. Ask for a new link.', 'error')
 }
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
+  // Installation is optional; a storage policy or quota must not block pairing.
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
+  })
+}
 void sweepTemporary()
 openPage()
 window.addEventListener('hashchange', () => {

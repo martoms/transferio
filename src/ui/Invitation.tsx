@@ -5,6 +5,7 @@ import { parseEntry, type Invitation } from '../pairing/signal'
 import { announce, begin, extend } from '../pairing/session'
 import { Button } from './Button'
 import { TransferArt } from './TransferArt'
+import { ScanInvitation } from './ScanInvitation'
 
 const Join = () => {
   const [value, set] = useState('')
@@ -171,6 +172,7 @@ export const Invite = ({ invitation, failed }: { invitation?: Invitation; failed
           <div className="scan-intro">
             <h2>Pair your devices</h2>
             <p>Scan with your phone’s camera or use the pairing code.</p>
+            <ScanInvitation />
           </div>
           <div className="scan">
             <div className="frame">
@@ -196,6 +198,7 @@ export const Invite = ({ invitation, failed }: { invitation?: Invitation; failed
         </Button>
       )}
       {/* Expiry removes only our invitation. Keep the other device's input mounted. */}
+      {!invitation && <ScanInvitation />}
       <Join />
     </section>
   </div>
