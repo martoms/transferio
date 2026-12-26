@@ -1,17 +1,20 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
-import jsQR from 'jsqr'
+import { readQR } from '../../src/ui/read-qr'
 import { readFile } from 'node:fs/promises'
 
 async function outgoing(page: Page) {
   await expect(page.getByLabel('Outgoing code')).toBeAttached()
   const text = await page.getByLabel('Outgoing code').inputValue()
   if (text.length <= 1850) {
-    const p = PNG.sync.read(
-      await page.getByRole('img', { name: 'Offline exchange QR' }).screenshot()
-    )
-    const qr = jsQR(new Uint8ClampedArray(p.data), p.width, p.height)
-    if (qr?.data !== text) throw Error('Could not decode displayed offline QR')
+    const image = page.getByRole('img', { name: 'Offline exchange QR' })
+    const p = PNG.sync.read(await image.screenshot())
+    const qr = readQR(new Uint8ClampedArray(p.data), p.width, p.height)
+    const modules = await image.getAttribute('viewBox')
+    if (qr !== text)
+      throw Error(
+        `Could not decode offline QR (${p.width}x${p.height}, ${text.length} chars, ${modules} modules)`
+      )
   }
   return text
 }
