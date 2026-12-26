@@ -59,6 +59,13 @@ test('two offline camera scans pair with no signaling and release both cameras',
       await p.context().setOffline(true)
       await p.reload()
       await expect(p.getByRole('heading', { name: 'Pair offline' })).toBeVisible()
+      // CDP network offline may disable usable LAN interfaces, unlike turning off WAN.
+      // Restore the LAN but reject *every* uncached HTTP request, including online signaling.
+      await p.context().route('**/*', (r) => {
+        requests++
+        return r.abort()
+      })
+      await p.context().setOffline(false)
     }
     await host.getByRole('button', { name: 'Create offline invitation' }).click()
     await feed(guest, host)
@@ -69,9 +76,9 @@ test('two offline camera scans pair with no signaling and release both cameras',
     await expect(guest.locator('body')).toHaveAttribute('data-camera-stopped', 'yes')
     await feed(host, guest)
     await host.getByRole('button', { name: 'Scan QR', exact: true }).click()
+    await expect(host.locator('body')).toHaveAttribute('data-camera-stopped', 'yes')
     for (const p of [host, guest])
       await expect(p.getByLabel('Verification digits')).toBeVisible({ timeout: 20000 })
-    await expect(host.locator('body')).toHaveAttribute('data-camera-stopped', 'yes')
     if (
       (await host.getByLabel('Verification digits').innerText()) !==
       (await guest.getByLabel('Verification digits').innerText())
