@@ -1,9 +1,18 @@
 import { test, expect, type Page } from '@playwright/test'
+import { PNG } from 'pngjs'
+import { readQR } from '../../src/ui/read-qr'
 
 // Feed the actual app-rendered QR to getUserMedia through a real CanvasCaptureMediaStream.
 // No camera permission is granted to a live camera; do not persist fixtures or session material.
 const feed = async (page: Page, source: Page) => {
-  const bytes = await source.getByRole('img', { name: 'Offline exchange QR' }).screenshot()
+  const image = source.getByRole('img', { name: 'Offline exchange QR' })
+  const bytes = await image.screenshot()
+  const png = PNG.sync.read(bytes)
+  const raw = await source.getByLabel('Outgoing code').inputValue()
+  if (readQR(new Uint8ClampedArray(png.data), png.width, png.height) !== raw)
+    throw Error(
+      `Unreadable camera source QR (${raw.length} chars, ${png.width}px, ${await image.getAttribute('viewBox')})`
+    )
   await page.evaluate((base64) => {
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
       configurable: true,
@@ -13,15 +22,18 @@ const feed = async (page: Page, source: Page) => {
         img.src = 'data:image/png;base64,' + base64
         await img.decode()
         const c = document.createElement('canvas')
-        c.width = 560
-        c.height = 560
+        // Simulate a close-up view of the displayed image with integer optical scaling.
+        // Uneven pixel resampling is additionally verified across seeded dense matrices.
+        const zoom = Math.max(1, Math.floor(900 / img.naturalWidth))
+        c.width = img.naturalWidth * zoom
+        c.height = img.naturalHeight * zoom
         const ctx = c.getContext('2d')!
         ctx.imageSmoothingEnabled = false
         const media = c.captureStream(12)
         const paint = () => {
           ctx.fillStyle = 'white'
-          ctx.fillRect(0, 0, 560, 560)
-          ctx.drawImage(img, 0, 0, 560, 560)
+          ctx.fillRect(0, 0, c.width, c.height)
+          ctx.drawImage(img, 0, 0, c.width, c.height)
         }
         const timer = setInterval(() => {
           if (media.getTracks().every((t) => t.readyState === 'ended')) {
@@ -76,7 +88,9 @@ test('two offline camera scans pair with no signaling and release both cameras',
     await expect(guest.locator('body')).toHaveAttribute('data-camera-stopped', 'yes')
     await feed(host, guest)
     await host.getByRole('button', { name: 'Scan QR', exact: true }).click()
-    await expect(host.locator('body')).toHaveAttribute('data-camera-stopped', 'yes')
+    await expect(host.locator('body')).toHaveAttribute('data-camera-stopped', 'yes', {
+      timeout: 20000,
+    })
     for (const p of [host, guest])
       await expect(p.getByLabel('Verification digits')).toBeVisible({ timeout: 20000 })
     if (

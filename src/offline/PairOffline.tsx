@@ -67,6 +67,7 @@ export function PairOffline() {
   }
   const scanControl = (
     <ScanCamera
+      dense
       onScan={scan}
       manualInputId={phase === 'initial' ? 'offline-join' : 'offline-code'}
       scanHint={
