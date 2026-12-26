@@ -65,8 +65,8 @@ export const ScanCamera = ({
           audio: false,
           video: {
             facingMode: { ideal: 'environment' },
-            width: { ideal: 960 },
-            height: { ideal: 720 },
+            width: { ideal: 1280 },
+            height: { ideal: 960 },
           },
         })
         if (closed || !video.current) {
@@ -76,26 +76,27 @@ export const ScanCamera = ({
         const el = video.current
         el.srcObject = stream
         await el.play()
-        const { default: decode } = await import('jsqr')
+        const { readQR } = await import('./read-qr')
         if (closed) return
         const canvas = document.createElement('canvas')
         const context = canvas.getContext('2d', { willReadFrequently: true })
         if (!context) throw new Error('CameraUnavailable')
         setMessage(scanHint)
+        let attemptScale = 0
         const read = () => {
           if (closed) return
           try {
             if (el.readyState >= 2 && el.videoWidth && el.videoHeight) {
-              const scale = Math.min(1, 640 / Math.max(el.videoWidth, el.videoHeight))
+              // Preserve details in dense codes, alternating sampling scales on successive frames.
+              const limit = [960, 640, 1280][attemptScale++ % 3]
+              const scale = Math.min(1, limit / Math.max(el.videoWidth, el.videoHeight))
               canvas.width = Math.max(1, Math.round(el.videoWidth * scale))
               canvas.height = Math.max(1, Math.round(el.videoHeight * scale))
               context.drawImage(el, 0, 0, canvas.width, canvas.height)
               const frame = context.getImageData(0, 0, canvas.width, canvas.height)
-              const result = decode(frame.data, frame.width, frame.height, {
-                inversionAttempts: 'attemptBoth',
-              })
+              const result = readQR(frame.data, frame.width, frame.height)
               if (result) {
-                if (accept.current(result.data)) {
+                if (accept.current(result)) {
                   stop()
                   setOpen(false)
                   return

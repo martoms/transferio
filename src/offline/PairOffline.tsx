@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { QRCodeSVG } from 'qrcode.react'
+import { OfflineQR } from './OfflineQR'
 import { Button } from '../ui/Button'
 import { startOffline, disconnect, useSession } from '../pairing/session'
 import { ScanCamera } from '../ui/ScanInvitation'
@@ -113,7 +113,9 @@ export function PairOffline() {
           >
             Join offline invitation
           </Button>
-          <a href="/">Use online pairing</a>
+          {!['transferio-offline.invalid', 'appassets.androidplatform.net'].includes(
+            location.hostname
+          ) && <a href="/">Use online pairing</a>}
         </>
       ) : (
         <>
@@ -128,15 +130,7 @@ export function PairOffline() {
                 channel you trust.
               </p>
               {local.length <= 1850 ? (
-                <QRCodeSVG
-                  aria-label="Offline exchange QR"
-                  role="img"
-                  value={local}
-                  level="M"
-                  size={280}
-                  marginSize={4}
-                  style={{ maxWidth: '100%', height: 'auto' }}
-                />
+                <OfflineQR value={local} />
               ) : (
                 <p>This code is too long for one QR. Use the text below.</p>
               )}
