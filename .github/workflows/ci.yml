@@ -56,3 +56,7 @@ jobs:
         run: pnpm test:pwa
       - name: Test direct offline QR exchange with signaling blocked
         run: pnpm test:offline
+      - name: Verify packaged Android web entry and file-transfer bridge contract
+        run: |
+          node tools/build-android-web.mjs
+          node tools/test-android-web.mjs
