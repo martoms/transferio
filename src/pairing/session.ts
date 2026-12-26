@@ -308,6 +308,13 @@ export const begin = (entry?: Entry, replacing = false, confirmed = false) => {
     disconnect('Use HTTPS or localhost in a browser that supports WebRTC.', 'error')
     return
   }
+  if (navigator.onLine === false) {
+    disconnect(
+      'You are offline. Connect to the internet to start a new pairing, then choose New invitation or scan again.',
+      'error'
+    )
+    return
+  }
   pair = { role: entry ? 'guest' : 'host', stop: new AbortController() }
   set(
     {

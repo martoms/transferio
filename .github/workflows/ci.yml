@@ -52,3 +52,5 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium --only-shell
       - name: Check workspace, pairing and transfer in Chromium
         run: pnpm test:browser
+      - name: Verify installed production shell and direct transfer
+        run: pnpm test:pwa

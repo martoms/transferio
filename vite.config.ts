@@ -10,6 +10,14 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     {
       name: 'local-signaling',
+      configurePreviewServer(server) {
+        // Only the loopback acceptance preview gets synthetic, in-memory signaling.
+        if (mode !== 'acceptance' || server.config.preview.host !== '127.0.0.1') return
+        const store = memoryStore()
+        server.middlewares.use('/api/signal', (req, res) =>
+          serve(req, res, store, req.socket.remoteAddress ?? 'local')
+        )
+      },
       configureServer(server) {
         const store = memoryStore()
         server.middlewares.use('/api/signal', (req, res) => {
