@@ -44,7 +44,7 @@ jobs:
               missing = required - names
               if missing or any(not apk.read(n).strip() for n in required):
                   raise SystemExit(f"Missing or empty local web assets: {sorted(missing)}")
-              if not any(re.fullmatch(r"assets/assets/jsQR-[\w-]+\.js", n) for n in names):
+              if not any(re.fullmatch(r"assets/assets/read-qr-[\w-]+\.js", n) for n in names):
                   raise SystemExit("Bundled camera QR decoder missing")
           PY
           sha256sum app-debug.apk > SHA256SUMS
