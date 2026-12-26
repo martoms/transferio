@@ -373,7 +373,7 @@ export const begin = (entry?: Entry, replacing = false, confirmed = false) => {
   }
   if (navigator.onLine === false) {
     disconnect(
-      'You are offline. Connect to the internet to start a new pairing, then choose New invitation or scan again.',
+      'You are offline. Choose Pair offline instead to connect on the same network, or reconnect to the internet for an online invitation.',
       'error'
     )
     return

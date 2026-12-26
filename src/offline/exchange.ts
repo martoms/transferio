@@ -1,6 +1,6 @@
 import type { Role } from '../pairing/signal'
 import { fingerprint } from '../pairing/crypto'
-import { localDescription, pack, ttl, unpack } from './codes'
+import { localDescription, pack, ttl, unpack, type Ticket } from './codes'
 
 type Channel = {
   pc: RTCPeerConnection
@@ -116,6 +116,16 @@ export const exchange = (
     return localDescription(pc.localDescription!.sdp)
   }
   return {
+    matches(t: Ticket) {
+      return (
+        !applied &&
+        !signal.aborted &&
+        Date.now() < until &&
+        (host
+          ? started && t.type === 'answer' && t.id === id && t.until === until
+          : t.type === 'offer')
+      )
+    },
     async offer() {
       live()
       if (!host || started) throw Error('Offer already used.')

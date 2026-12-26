@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Button } from '../ui/Button'
 import { startOffline, disconnect, useSession } from '../pairing/session'
-import { maxCode } from './codes'
+import { ScanCamera } from '../ui/ScanInvitation'
+import { maxCode, unpack } from './codes'
 
 export function PairOffline() {
   const [local, show] = useState('')
@@ -44,6 +45,38 @@ export function PairOffline() {
       block(false)
     }
   }
+  const submit = (value: string) =>
+    void doIt(async () => {
+      const s = link ?? startOffline('guest')
+      keep(s)
+      const reply = await s.apply(value)
+      input('')
+      show(reply ?? '')
+      change('waiting')
+    })
+  const scan = (value: string) => {
+    if (busy || phase === 'waiting') return false
+    try {
+      const t = unpack(value)
+      if (phase === 'host' ? !link?.matches(t) : t.type !== 'offer') return false
+      submit(value)
+      return true
+    } catch {
+      return false
+    }
+  }
+  const scanControl = (
+    <ScanCamera
+      onScan={scan}
+      manualInputId={phase === 'initial' ? 'offline-join' : 'offline-code'}
+      scanHint={
+        phase === 'host'
+          ? 'Scan the offline reply on the other device.'
+          : 'Scan the offline invitation on the other device.'
+      }
+      invalidHint="That is not a current offline code for this step. Scan the other device or enter its complete code."
+    />
+  )
   const verify = useSession((s) => s.digits)
   if (verify) return null
   return (
@@ -53,6 +86,7 @@ export function PairOffline() {
         Keep both devices on the same private Wi-Fi or hotspot. No internet or network settings are
         needed if the devices can reach each other.
       </p>
+      {phase !== 'waiting' && scanControl}
       {phase === 'initial' ? (
         <>
           <Button
@@ -69,6 +103,7 @@ export function PairOffline() {
             Create offline invitation
           </Button>
           <Button
+            id="offline-join"
             variant="outline"
             disabled={busy}
             onClick={() => {
@@ -131,19 +166,13 @@ export function PairOffline() {
               autoComplete="off"
               onSubmit={(e) => {
                 e.preventDefault()
-                void doIt(async () => {
-                  const s = link ?? startOffline('guest')
-                  keep(s)
-                  const reply = await s.apply(raw.trim())
-                  input('')
-                  show(reply ?? '')
-                  change('waiting')
-                })
+                submit(raw.trim())
               }}
             >
               <label>
                 {phase === 'host' ? 'Enter reply' : 'Enter invitation'}
                 <textarea
+                  id="offline-code"
                   maxLength={maxCode}
                   value={raw}
                   onChange={(e) => input(e.target.value)}
