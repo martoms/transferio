@@ -33,7 +33,7 @@ jobs:
         run: |
           echo '55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check -
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          ./gradlew --no-daemon --console=plain :app:assembleDebug
+          ./gradlew --no-daemon --console=plain :app:testDebugUnitTest :app:assembleDebug
           cd app/build/outputs/apk/debug
           sha256sum app-debug.apk > SHA256SUMS
           printf '%s\n' "$GITHUB_SHA" > SOURCE_COMMIT
