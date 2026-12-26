@@ -27,6 +27,9 @@ On the phone, tap **Scan QR** to connect to the invitation shown by another devi
 Open Transferio over HTTPS, then use the browser's **Install app** or **Add to Home Screen** option. On iPhone, use Safari's Share menu. The first visit requires internet. After a successful online visit, the app can reopen offline; starting a new web pairing still needs the signaling service. The service worker caches only the public application shell, never messages, files, pairing links or API responses. An update waits until existing app windows close before replacing the shell.
 
 Android developers can also build an APK or AAB from the [Android launcher project](android/README.md). The web interface and transfer protocol are shared; the launcher is not a native offline transport.
+## Offline pairing
+
+Select **Pair offline instead** on both devices. The already-loaded app can exchange an invitation and reply over an accessible private LAN without a signaling service. See [offline pairing](docs/offline-pairing.md) for the two-device steps and current limitations.
 
 ## Try it locally
 

@@ -5,6 +5,7 @@ import { fileCheckpoint } from '../files/checkpoint'
 import type { CacheStatus } from '../files/cache'
 import { clearReload, saveReload, takeReload } from './reload'
 import { history, showArrival, usePanel } from '../text/history'
+import { exchange } from '../offline/exchange'
 import { handshake } from './handshake'
 import { connect } from './rtc'
 import {
@@ -39,6 +40,7 @@ export const announce = (status: string) =>
 export const files = createFiles(announce, requestDownload, () => showArrival('files'))
 type Transport = ReturnType<typeof handshake>
 type Pair = {
+  offline?: boolean
   role: Role
   recovery?: string
   checkpoint?: ReturnType<typeof fileCheckpoint>
@@ -103,7 +105,11 @@ const retry = (current: Pair) => {
     .catch(() => {})
 }
 
-const run = async (current: Pair, entry?: Entry) => {
+const bind = async (
+  current: Pair,
+  { channel, pc, binding, pending }: Awaited<ReturnType<typeof connect>>,
+  typed: boolean
+) => {
   const {
     role,
     recovery,
@@ -119,6 +125,142 @@ const run = async (current: Pair, entry?: Entry) => {
         ? retry(current)
         : disconnect('No direct connection. Use a shared private network and retry.', 'error')
     )
+  let interrupted: ReturnType<typeof setTimeout> | undefined
+  let deadline: ReturnType<typeof setTimeout> | undefined = setTimeout(lost, 20000)
+  const clearDeadline = () => {
+    clearTimeout(deadline)
+    deadline = undefined
+  }
+  signal.addEventListener(
+    'abort',
+    () => {
+      clearTimeout(interrupted)
+      clearDeadline()
+    },
+    { once: true }
+  )
+  channel.onclose = lost
+  pc.onconnectionstatechange = () =>
+    guard(() => {
+      if (pc.connectionState === 'failed') lost()
+      else if (pc.connectionState === 'disconnected') {
+        if (current.recovery)
+          set({ phase: 'recovering', status: 'Waiting for the connection to return…' })
+        clearTimeout(interrupted)
+        interrupted = setTimeout(lost, 8000)
+      } else if (pc.connectionState === 'connected') {
+        clearTimeout(interrupted)
+        if (current.recovery && current.wire === wire && !deadline)
+          set({ phase: 'ready', status: 'Connected.' })
+      }
+    })
+  const host = role === 'host'
+  const wire = handshake(
+    role,
+    binding,
+    (raw) => {
+      if (signal.aborted || channel.readyState !== 'open' || channel.bufferedAmount > 512000)
+        throw new Error('Channel unavailable')
+      channel.send(raw)
+    },
+    {
+      verify: (digits, check) =>
+        guard(() => {
+          clearDeadline()
+          if (typed || current.offline)
+            deadline = setTimeout(
+              () => guard(() => disconnect('Verification expired. Pair again.', 'error')),
+              120000
+            )
+          set({
+            phase: 'verify',
+            status: host
+              ? 'Waiting for your other device…'
+              : typed
+                ? 'The digits expire in two minutes.'
+                : '',
+            host,
+            typed,
+            check,
+            digits,
+            approved: false,
+          })
+        }),
+      waiting: (local) =>
+        guard(() => {
+          if (host && !local && !current.offline) approve()
+          if (local) set({ approved: true, status: 'Finishing verification…' })
+        }),
+      provisional: (key) =>
+        guard(() => {
+          // A lost final proof can be retried, but never unlocks content.
+          if (!current.offline) current.recovery = key
+          clearDeadline()
+          deadline = setTimeout(lost, 20000)
+        }),
+      connected: (key) =>
+        guard(() => {
+          clearDeadline()
+          if (!current.offline) {
+            current.recovery = key
+            current.checkpoint ??= fileCheckpoint(files, showCacheStatus)
+          }
+          set(
+            {
+              phase: 'ready',
+              cacheStatus: useSession.getState().cacheStatus,
+              missingFiles: useSession.getState().missingFiles,
+              status: recovery ? 'Reconnected.' : 'Connection verified.',
+            },
+            true
+          )
+          // A failed control write could strand a partial file. Renegotiate
+          // with the same peer and reconcile the active offer on both tabs.
+          files.connect((packet) => {
+            if (live() && !write(packet)) lost()
+          })
+        }),
+      ended: () => guard(() => disconnect('The other device ended the connection.')),
+      receive: (packet) =>
+        guard(() => {
+          if (
+            typeof packet === 'object' &&
+            packet &&
+            'type' in packet &&
+            typeof packet.type === 'string' &&
+            packet.type.startsWith('file')
+          ) {
+            void files.receive(packet)
+            return
+          }
+          const update = history.receive(packet, write)
+          if (update) announce(update)
+        }),
+    },
+    recovery,
+    typed
+  )
+  current.wire = wire
+  let chain = wire.start()
+  const fail = () => guard(() => disconnect('Verification failed. Pair again.', 'error'))
+  const enqueue = (data: unknown) => {
+    chain = chain.then(() => (live() ? wire.receive(data) : undefined)).catch(fail)
+  }
+  channel.onmessage = (event) => enqueue(event.data)
+  for (const data of pending) enqueue(data)
+  await chain
+}
+
+const run = async (current: Pair, entry?: Entry) => {
+  const {
+    role,
+    recovery,
+    stop: { signal },
+  } = current
+  const live = () => pair === current && !signal.aborted
+  const guard = (fn: () => void) => {
+    if (live()) fn()
+  }
   try {
     const mail = await mailbox(signal, entry, recovery)
     let snapshot = await mail.begin(role)
@@ -150,129 +292,7 @@ const run = async (current: Pair, entry?: Entry) => {
     const { channel, pc, binding, pending } = await connect(role, mail, snapshot, signal)
     signal.throwIfAborted()
     mail.close()
-    let interrupted: ReturnType<typeof setTimeout> | undefined
-    let deadline: ReturnType<typeof setTimeout> | undefined = setTimeout(lost, 20000)
-    const clearDeadline = () => {
-      clearTimeout(deadline)
-      deadline = undefined
-    }
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(interrupted)
-        clearDeadline()
-      },
-      { once: true }
-    )
-    channel.onclose = lost
-    pc.onconnectionstatechange = () =>
-      guard(() => {
-        if (pc.connectionState === 'failed') lost()
-        else if (pc.connectionState === 'disconnected') {
-          if (current.recovery)
-            set({ phase: 'recovering', status: 'Waiting for the connection to return…' })
-          clearTimeout(interrupted)
-          interrupted = setTimeout(lost, 8000)
-        } else if (pc.connectionState === 'connected') {
-          clearTimeout(interrupted)
-          if (current.recovery && current.wire === wire && !deadline)
-            set({ phase: 'ready', status: 'Connected.' })
-        }
-      })
-    const host = role === 'host'
-    const typed = snapshot.via === 'code'
-    const wire = handshake(
-      role,
-      binding,
-      (raw) => {
-        if (signal.aborted || channel.readyState !== 'open' || channel.bufferedAmount > 512000)
-          throw new Error('Channel unavailable')
-        channel.send(raw)
-      },
-      {
-        verify: (digits, check) =>
-          guard(() => {
-            clearDeadline()
-            if (typed)
-              deadline = setTimeout(
-                () => guard(() => disconnect('Verification expired. Pair again.', 'error')),
-                120000
-              )
-            set({
-              phase: 'verify',
-              status: host
-                ? 'Waiting for your other device…'
-                : typed
-                  ? 'The digits expire in two minutes.'
-                  : '',
-              host,
-              typed,
-              check,
-              digits,
-              approved: false,
-            })
-          }),
-        waiting: (local) =>
-          guard(() => {
-            if (host && !local) approve()
-            if (local) set({ approved: true, status: 'Finishing verification…' })
-          }),
-        provisional: (key) =>
-          guard(() => {
-            // A lost final proof can be retried, but never unlocks content.
-            current.recovery = key
-            clearDeadline()
-            deadline = setTimeout(lost, 20000)
-          }),
-        connected: (key) =>
-          guard(() => {
-            clearDeadline()
-            current.recovery = key
-            current.checkpoint ??= fileCheckpoint(files, showCacheStatus)
-            set(
-              {
-                phase: 'ready',
-                cacheStatus: useSession.getState().cacheStatus,
-                missingFiles: useSession.getState().missingFiles,
-                status: recovery ? 'Reconnected.' : 'Connection verified.',
-              },
-              true
-            )
-            // A failed control write could strand a partial file. Renegotiate
-            // with the same peer and reconcile the active offer on both tabs.
-            files.connect((packet) => {
-              if (live() && !write(packet)) lost()
-            })
-          }),
-        ended: () => guard(() => disconnect('The other device ended the connection.')),
-        receive: (packet) =>
-          guard(() => {
-            if (
-              typeof packet === 'object' &&
-              packet &&
-              'type' in packet &&
-              typeof packet.type === 'string' &&
-              packet.type.startsWith('file')
-            ) {
-              void files.receive(packet)
-              return
-            }
-            const update = history.receive(packet, write)
-            if (update) announce(update)
-          }),
-      },
-      recovery,
-      typed
-    )
-    current.wire = wire
-    let chain = wire.start()
-    const fail = () => guard(() => disconnect('Verification failed. Pair again.', 'error'))
-    const enqueue = (data: unknown) => {
-      chain = chain.then(() => (live() ? wire.receive(data) : undefined)).catch(fail)
-    }
-    channel.onmessage = (event) => enqueue(event.data)
-    for (const data of pending) enqueue(data)
-    await chain
+    await bind(current, { channel, pc, binding, pending }, snapshot.via === 'code')
   } catch (error) {
     if (!live()) return
     if (recovery) retry(current)
@@ -284,6 +304,48 @@ const run = async (current: Pair, entry?: Entry) => {
         'error'
       )
   }
+}
+
+export function enterOffline() {
+  const active = useSession.getState().phase
+  const { items, draft } = history.useHistory.getState()
+  if (
+    (active === 'ready' ||
+      active === 'verify' ||
+      active === 'recovering' ||
+      items.length ||
+      draft ||
+      files.hasItems()) &&
+    !window.confirm('Switch to offline pairing and discard this session?')
+  ) {
+    window.history.replaceState(null, '', location.pathname)
+    return
+  }
+  history.reset()
+  files.reset()
+  disconnect('')
+}
+export const startOffline = (role: Role) => {
+  if (location.hash !== '#offline' || !window.isSecureContext || !window.RTCPeerConnection)
+    throw Error('Offline unavailable')
+  disconnect()
+  const current: Pair = { role, offline: true, stop: new AbortController() }
+  pair = current
+  const failed = () => {
+    if (pair === current)
+      disconnect(
+        'Offline connection failed or expired. Use the same private network and start again.',
+        'error'
+      )
+  }
+  return exchange(
+    role,
+    current.stop.signal,
+    (connection) => {
+      if (pair === current) void bind(current, connection, false).catch(failed)
+    },
+    failed
+  )
 }
 
 export const begin = (entry?: Entry, replacing = false, confirmed = false) => {
@@ -304,6 +366,7 @@ export const begin = (entry?: Entry, replacing = false, confirmed = false) => {
   history.reset()
   files.reset()
   disconnect()
+  if (location.hash === '#offline') return
   if (!window.isSecureContext || !crypto.subtle || !window.RTCPeerConnection) {
     disconnect('Use HTTPS or localhost in a browser that supports WebRTC.', 'error')
     return

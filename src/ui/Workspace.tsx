@@ -80,10 +80,10 @@ const Help = () => {
           </li>
         </ol>
         <p>
-          Use a private Wi-Fi network. Pairing needs internet access. Text and files travel directly
-          between these tabs. Refreshing tries to reconnect and restore your work using temporary
-          browser storage. Save important files first. Start over clears this tab and creates a new
-          invitation.
+          Use a private Wi-Fi network. Online pairing needs internet; offline pairing exchanges an
+          invitation and a reply on a private LAN. Text and files travel directly between these
+          tabs. Refreshing tries to reconnect and restore your work using temporary browser storage.
+          Save important files first. Start over clears this tab and creates a new invitation.
         </p>
       </dialog>
     </>

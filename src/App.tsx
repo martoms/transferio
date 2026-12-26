@@ -1,3 +1,4 @@
+import { PairOffline } from './offline/PairOffline'
 import { Conversation } from './text/Conversation'
 import { history } from './text/history'
 import { disconnect, files, useSession } from './pairing/session'
@@ -16,6 +17,8 @@ export const App = () => {
     <Workspace status={status} noticeId={noticeId}>
       {phase === 'ready' || phase === 'recovering' || hasItems || received || sent ? (
         <Conversation />
+      ) : location.hash === '#offline' && phase !== 'verify' ? (
+        <PairOffline />
       ) : phase === 'inviting' || phase === 'error' || phase === 'ended' ? (
         <Invite invitation={invitation} failed={phase === 'error'} />
       ) : phase === 'verify' ? (
