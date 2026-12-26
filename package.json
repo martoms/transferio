@@ -6,7 +6,7 @@
   "type": "module",
   "packageManager": "pnpm@10.28.2",
   "engines": {
-    "node": "^22.20.0 || ^24.0.0 || >=26.0.0"
+    "node": "^24.0.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test:browser": "playwright test",
     "test:pwa": "playwright test --config playwright.pwa.config.ts",
+    "test:offline": "playwright test --config playwright.offline.config.ts",
     "hooks:install": "node tools/install-hooks.mjs",
     "graph:update": "node tools/graphify.mjs",
     "lint": "eslint . --max-warnings 0",
@@ -56,6 +57,7 @@
     "@radix-ui/react-slot": "1.5.3",
     "@radix-ui/react-tabs": "1.2.5",
     "@radix-ui/react-tooltip": "1.5.0",
+    "@zxing/library": "0.23.0",
     "class-variance-authority": "0.7.1",
     "jsqr": "1.4.0",
     "lucide-react": "1.91.0",

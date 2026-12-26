@@ -136,7 +136,9 @@ export const Conversation = () => {
               ? 'Preparing files for refresh. Keep this tab open.'
               : cacheStatus === 'limited'
                 ? 'Some files won’t survive a refresh. Keep this tab open until saving finishes.'
-                : 'Refresh to reconnect. History stays in this tab.'}
+                : location.hash === '#offline'
+                  ? 'Keep both tabs open. Refreshing ends this offline connection.'
+                  : 'Refresh to reconnect. History stays in this tab.'}
         </p>
         {!ended && (
           <Button variant="quiet" onClick={startOver}>

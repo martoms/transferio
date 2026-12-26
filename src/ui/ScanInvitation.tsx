@@ -18,12 +18,14 @@ type CameraOptions = {
   manualInputId?: string
   invalidHint?: string
   scanHint?: string
+  dense?: boolean
 }
 export const ScanCamera = ({
   onScan,
   manualInputId = 'join',
   invalidHint = 'That is not a Transferio invitation for this site. Scan the QR on the other device or enter its code.',
   scanHint = 'Point the camera at the Transferio QR on the other device.',
+  dense = false,
 }: CameraOptions) => {
   const accept = useRef(onScan)
   useEffect(() => {
@@ -65,8 +67,8 @@ export const ScanCamera = ({
           audio: false,
           video: {
             facingMode: { ideal: 'environment' },
-            width: { ideal: 960 },
-            height: { ideal: 720 },
+            width: { ideal: dense ? 1280 : 960 },
+            height: { ideal: dense ? 960 : 720 },
           },
         })
         if (closed || !video.current) {
@@ -76,26 +78,27 @@ export const ScanCamera = ({
         const el = video.current
         el.srcObject = stream
         await el.play()
-        const { default: decode } = await import('jsqr')
+        const { readQR } = await import('./read-qr')
         if (closed) return
         const canvas = document.createElement('canvas')
         const context = canvas.getContext('2d', { willReadFrequently: true })
         if (!context) throw new Error('CameraUnavailable')
         setMessage(scanHint)
+        let attemptScale = 0
         const read = () => {
           if (closed) return
           try {
             if (el.readyState >= 2 && el.videoWidth && el.videoHeight) {
-              const scale = Math.min(1, 640 / Math.max(el.videoWidth, el.videoHeight))
+              // Preserve details in dense codes, alternating sampling scales on successive frames.
+              const limit = dense ? [960, 640, 1280][attemptScale++ % 3] : 640
+              const scale = Math.min(1, limit / Math.max(el.videoWidth, el.videoHeight))
               canvas.width = Math.max(1, Math.round(el.videoWidth * scale))
               canvas.height = Math.max(1, Math.round(el.videoHeight * scale))
               context.drawImage(el, 0, 0, canvas.width, canvas.height)
               const frame = context.getImageData(0, 0, canvas.width, canvas.height)
-              const result = decode(frame.data, frame.width, frame.height, {
-                inversionAttempts: 'attemptBoth',
-              })
+              const result = readQR(frame.data, frame.width, frame.height, dense)
               if (result) {
-                if (accept.current(result.data)) {
+                if (accept.current(result)) {
                   stop()
                   setOpen(false)
                   return
@@ -103,7 +106,7 @@ export const ScanCamera = ({
                 setMessage(invalidHint)
               }
             }
-            timer = setTimeout(read, 180)
+            timer = setTimeout(read, dense ? 280 : 180)
           } catch {
             stop()
             setFailed(true)
@@ -128,7 +131,7 @@ export const ScanCamera = ({
       document.removeEventListener('visibilitychange', hide)
       window.removeEventListener('pagehide', stop)
     }
-  }, [open, attempt, invalidHint, scanHint])
+  }, [open, attempt, invalidHint, scanHint, dense])
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>

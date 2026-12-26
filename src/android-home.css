@@ -1,0 +1,22 @@
+.android-start {
+  max-width: 38rem;
+  padding: 1.25rem;
+  margin: 0 auto;
+}
+.android-start header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block: 0.5rem 2rem;
+}
+.android-start section {
+  display: grid;
+  gap: 1rem;
+}
+.android-start h1 {
+  font-size: clamp(1.6rem, 6vw, 2.3rem);
+  line-height: 1.15;
+}
+.android-start :is(a, button) {
+  min-height: 48px;
+}

@@ -5,6 +5,7 @@ import { memoryStore } from './server/store.ts'
 
 export default defineConfig(({ mode }) => ({
   envDir: false,
+  build: { license: { fileName: 'third-party-licenses.md' } },
   cacheDir: mode === 'acceptance' ? 'node_modules/.vite-acceptance' : undefined,
   plugins: [
     tailwindcss(),

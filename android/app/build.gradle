@@ -1,4 +1,18 @@
 plugins { id 'com.android.application' }
+
+abstract class PackageWebWorkspace extends DefaultTask {
+    @Internal abstract DirectoryProperty getWebRoot()
+    @OutputDirectory abstract DirectoryProperty getOutputDirectory()
+    @Inject abstract ExecOperations getExecOperations()
+    @TaskAction void generate() {
+        def root = webRoot.get().asFile
+        def target = outputDirectory.get().asFile
+        execOperations.exec {
+            workingDir root
+            commandLine 'node', 'tools/build-android-web.mjs', target.absolutePath
+        }
+    }
+}
 android {
     namespace 'com.martomz.transferio'
     compileSdk 36
@@ -13,4 +27,21 @@ android {
         debug { applicationIdSuffix '.debug'; versionNameSuffix '-debug' }
     }
 }
-dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
+def workspace = rootProject.layout.projectDirectory.dir('..')
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def prepare = tasks.register("prepare${variant.name.capitalize()}PackagedWeb", PackageWebWorkspace) {
+            webRoot.set(workspace)
+            inputs.files(fileTree(workspace) {
+                include 'src/**', 'public/**', 'index.html', 'android-home.html', 'vite.config.ts',
+                    'package.json', 'pnpm-lock.yaml', 'LICENSE', 'tools/build-android-web.mjs'
+            })
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(prepare, { it.outputDirectory })
+    }
+}
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    implementation 'androidx.webkit:webkit:1.17.1'
+    testImplementation 'junit:junit:4.13.2'
+}

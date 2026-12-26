@@ -200,6 +200,7 @@ export const Invite = ({ invitation, failed }: { invitation?: Invitation; failed
       {/* Expiry removes only our invitation. Keep the other device's input mounted. */}
       {!invitation && <ScanInvitation />}
       <Join />
+      <a href="#offline">Pair offline instead</a>
     </section>
   </div>
 )

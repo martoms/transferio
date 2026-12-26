@@ -24,15 +24,18 @@ Send text and files directly between two browsers. Scan the QR code with your ph
 
 On the phone, tap **Scan QR** to connect to the invitation shown by another device. The browser asks for camera access only after you tap; if unavailable, enter the code instead. No scan frames are uploaded or stored.
 
-Open Transferio over HTTPS, then use the browser's **Install app** or **Add to Home Screen** option. On iPhone, use Safari's Share menu. The first visit requires internet. After a successful online visit, the app can reopen offline; starting a new web pairing still needs the signaling service. The service worker caches only the public application shell, never messages, files, pairing links or API responses. An update waits until existing app windows close before replacing the shell.
+Open Transferio over HTTPS, then use the browser's **Install app** or **Add to Home Screen** option. On iPhone, use Safari's Share menu. The first visit requires internet. After a successful online visit, the app can reopen offline; online invitations need the signaling service, but you can select Pair offline instead on the same private network. The service worker caches only the public application shell, never messages, files, pairing links or API responses. An update waits until existing app windows close before replacing the shell.
 
-Android developers can also build an APK or AAB from the [Android launcher project](android/README.md). The web interface and transfer protocol are shared; the launcher is not a native offline transport.
+Android developers can also build an APK or AAB from the [Android launcher project](android/README.md). The Android app bundles the shared offline workspace, so its first launch can be offline. Online pairing opens the hosted app.
+## Offline pairing
+
+Select **Pair offline instead** on both devices. The already-loaded app can exchange an invitation and reply over an accessible private LAN without a signaling service. See [offline pairing](docs/offline-pairing.md) for the two-device steps and current limitations.
 
 ## Try it locally
 
-With Node 24 and pnpm 10.28.2, run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open the same localhost URL in two browser windows. Paste the first window’s invite link in the second and confirm the matching digits there. If you use the eight-digit pairing code instead, compare the security labels. When they match, enter the first window’s six-digit PIN in the second. Send text with **Send** or Ctrl+Enter.
+With Node 24 or a later supported LTS release (required for the dense QR reader dependency) and pnpm 10.28.2, run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open the same localhost URL in two browser windows. Paste the first window’s invite link in the second and confirm the matching digits there. If you use the eight-digit pairing code instead, compare the security labels. When they match, enter the first window’s six-digit PIN in the second. Send text with **Send** or Ctrl+Enter.
 
-Development uses in-memory signaling. A phone needs a trusted HTTPS origin. The hosted endpoint requires private Redis settings described in the [architecture guide](docs/architecture.md). Initial pairing needs signaling. A shared private network works best. Networks that block direct traffic cannot use a relay. Release verification on a physical iPhone remains open.
+Development uses in-memory signaling. A phone needs a trusted HTTPS origin. The hosted endpoint requires private Redis settings described in the [architecture guide](docs/architecture.md). Online pairing needs signaling. A shared private network works best. Networks that block direct traffic cannot use a relay. Release verification on a physical iPhone remains open.
 
 ## Share files
 
