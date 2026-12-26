@@ -33,7 +33,7 @@ Select **Pair offline instead** on both devices. The already-loaded app can exch
 
 ## Try it locally
 
-With Node 24 and pnpm 10.28.2, run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open the same localhost URL in two browser windows. Paste the first window’s invite link in the second and confirm the matching digits there. If you use the eight-digit pairing code instead, compare the security labels. When they match, enter the first window’s six-digit PIN in the second. Send text with **Send** or Ctrl+Enter.
+With Node 24 or a later supported LTS release (required for the dense QR reader dependency) and pnpm 10.28.2, run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open the same localhost URL in two browser windows. Paste the first window’s invite link in the second and confirm the matching digits there. If you use the eight-digit pairing code instead, compare the security labels. When they match, enter the first window’s six-digit PIN in the second. Send text with **Send** or Ctrl+Enter.
 
 Development uses in-memory signaling. A phone needs a trusted HTTPS origin. The hosted endpoint requires private Redis settings described in the [architecture guide](docs/architecture.md). Online pairing needs signaling. A shared private network works best. Networks that block direct traffic cannot use a relay. Release verification on a physical iPhone remains open.
 
