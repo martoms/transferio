@@ -13,7 +13,12 @@ test('Scan QR camera reads a real invitation without navigation and releases the
   await expect(qr).toBeVisible()
   const img = (await qr.screenshot()).toString('base64')
   const other = renderToStaticMarkup(
-    createElement(QRCodeSVG, { value: 'https://unrelated.invalid/', size: 256, marginSize: 4 })
+    createElement(QRCodeSVG, {
+      xmlns: 'http://www.w3.org/2000/svg',
+      value: 'https://unrelated.invalid/',
+      size: 256,
+      marginSize: 4,
+    })
   )
   let navigatedOffsite = false
   guest.on('request', (req) => {

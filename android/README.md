@@ -11,6 +11,10 @@ Install JDK 17+ and Android SDK platform 36. Set ANDROID_HOME and JAVA_HOME, the
 - Outputs: `app/build/outputs/apk/debug/app-debug.apk` and `app/build/outputs/bundle/release/app-release.aab`.
 - Debug has the separate package `com.martomz.transferio.debug`. The Android toolchain uses a local development signing certificate by default. No production key is created or stored by this repo. There is no automatic Android publish step.
 
+## GitHub debug builds
+
+The **Transferio Android Debug** workflow only builds `refs/heads/develop`. Dispatch it for develop, or (while the workflow has not yet reached the default branch) push an intentional develop commit whose message includes `[android-debug]`. Other pushes do not build Android. The downloadable artifact contains the APK, its SHA-256 and the source commit for three days. The runner uses its local debug signer; do not treat it as a release signer.
+
 ## Before distributing
 
 1. Deploy the PWA to the intended HTTPS web origin through the normal reviewed web release. This launcher intentionally opens **https://transferio.martomz.com/**, not a PR preview. Confirm the app works in Chrome, can be installed from the browser menu and can reopen offline after an online visit.

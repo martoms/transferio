@@ -16,7 +16,16 @@ const openPage = () => {
   if (entry) begin(entry)
   else disconnect('Invalid invitation. Ask for a new link.', 'error')
 }
-if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
+// Native bundles are already offline and update with the signed app. Do not serve stale bundle revisions.
+const nativeBundle = ['transferio-offline.invalid', 'appassets.androidplatform.net'].includes(
+  location.hostname
+)
+if (
+  import.meta.env.PROD &&
+  !nativeBundle &&
+  'serviceWorker' in navigator &&
+  window.isSecureContext
+) {
   // Installation is optional; a storage policy or quota must not block pairing.
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
