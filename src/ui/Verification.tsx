@@ -7,18 +7,19 @@ import { Button } from './Button'
 export const Verification = () => {
   const { host, typed, digits, approved, check } = useSession()
   const [pin, setPin] = useState('')
+  const offline = location.hash === '#offline'
   const entering = typed && !host
   return (
     <>
       <h1>
-        {host
+        {host && !offline
           ? 'Confirm on your other device'
           : entering
             ? 'Enter the six digits'
             : 'Do the digits match?'}
       </h1>
       <p>
-        {host
+        {host && !offline
           ? typed
             ? 'If the security labels match, enter this PIN on your other device.'
             : 'If both screens show these digits, tap Codes match on the other device.'
@@ -31,7 +32,7 @@ export const Verification = () => {
         autoComplete="off"
         onSubmit={(event) => {
           event.preventDefault()
-          if (!host && !approved) approve(entering ? pin : undefined)
+          if ((!host || offline) && !approved) approve(entering ? pin : undefined)
         }}
       >
         {check && (
@@ -59,7 +60,7 @@ export const Verification = () => {
           </span>
         )}
         <AutoAccept />
-        {!host && (
+        {(!host || offline) && (
           <Button type="submit" aria-disabled={approved}>
             <Check aria-hidden="true" />
             {approved ? 'Confirmed' : entering ? 'Connect' : 'Codes match'}

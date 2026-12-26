@@ -54,3 +54,5 @@ jobs:
         run: pnpm test:browser
       - name: Verify installed production shell and direct transfer
         run: pnpm test:pwa
+      - name: Test direct offline QR exchange with signaling blocked
+        run: pnpm test:offline

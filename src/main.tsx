@@ -3,10 +3,14 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './style.css'
 import { App } from './App'
-import { announce, begin, disconnect, launch, suspendPage } from './pairing/session'
+import { announce, begin, disconnect, enterOffline, launch, suspendPage } from './pairing/session'
 import { parseEntry } from './pairing/signal'
 
 const openPage = () => {
+  if (location.hash === '#offline') {
+    disconnect('')
+    return
+  }
   if (!location.hash) {
     launch()
     return
@@ -33,8 +37,15 @@ if (
 }
 void sweepTemporary()
 openPage()
-window.addEventListener('hashchange', () => {
-  if (!location.hash) return
+window.addEventListener('hashchange', (event) => {
+  if (location.hash === '#offline') {
+    enterOffline()
+    return
+  }
+  if (!location.hash) {
+    if (new URL(event.oldURL).hash === '#offline') begin()
+    return
+  }
   const entry = parseEntry(location.href)
   history.replaceState(null, '', location.pathname)
   if (!entry) {
