@@ -15,6 +15,7 @@ rules:
     - State an observable success condition and failure scenario for every changed behavior.
   tasks:
     - Include executable checks, real device checks where appropriate and documentation updates.
+    - For every production merge or hotfix, include the production-release spec checklist (version, changelog, verified deploy, exact tag and GitHub Release).
 operations:
   apply:
     guidance:

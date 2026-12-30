@@ -61,4 +61,4 @@ gh stack view --json
 gh stack submit --auto --open
 ```
 
-The bottom PR targets `develop`. Every higher layer targets its predecessor. Describe each diff and its verification separately. Production releases use a separate PR from `develop` to `master`.
+The bottom PR targets `develop`. Every higher layer targets its predecessor. Describe each diff and its verification separately. Production releases use a separate protected PR to `master` (a scoped hotfix may branch from master). Every production merge/hotfix follows the [production release checklist](docs/release-checklist.md), including version/changelog and exact matching tag/GitHub Release.
