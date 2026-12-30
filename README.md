@@ -45,7 +45,7 @@ There is no fixed transfer size limit. Free space and browser quotas apply. Keep
 
 Recovery uses temporary browser storage. Closing a tab, blocked storage, a full cache or refreshing before a file finishes caching can lose data. Save important files and copy text you need to keep.
 
-See the [pairing and text scenarios](openspec/changes/add-verified-text-transfer/specs) and [file scenarios](openspec/changes/add-resumable-files/specs/file-transfer/spec.md). The offline Windows companion is planned separately.
+See the [pairing and text scenarios](openspec/changes/add-verified-text-transfer/specs) and [file scenarios](openspec/changes/add-resumable-files/specs/file-transfer/spec.md). The [Windows desktop companion](https://github.com/martoms/transferio-desktop) is developed in a separate repository.
 
 See the [changelog](CHANGELOG.md) for release notes and known limitations.
 
@@ -59,7 +59,7 @@ pnpm spec:status
 pnpm check
 ```
 
-[Contributing](CONTRIBUTING.md) explains the Git workflow. Read the [architecture](docs/architecture.md), [interface guide](docs/styleguide.md) and [OpenSpec workflow](docs/ai-setup.md) before changing a capability.
+New here? [Start with your first pull request](CONTRIBUTING.md#your-first-pull-request), or [report a bug or suggest a feature](https://github.com/martoms/transferio/issues/new/choose). Read the [architecture](docs/architecture.md), [interface guide](docs/styleguide.md) and [OpenSpec workflow](docs/ai-setup.md) before changing a capability.
 
 The [verification matrix](evals/README.md) maps scenarios to planned evidence. See [checks](CONTRIBUTING.md#run-checks) for the local browser workflow and [pairing decisions](docs/decisions/002-pairing.md) for the security assumptions under review. GitHub Actions queues changes and stops a run at its first failed step.
 

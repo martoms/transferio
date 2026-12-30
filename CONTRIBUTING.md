@@ -2,6 +2,20 @@
 
 Use Node.js 24 and pnpm 10.28.2. Install with `pnpm install --frozen-lockfile` and validate with `pnpm spec:check`. See [AI setup](docs/ai-setup.md) for the optional Codex integration.
 
+## Your first pull request
+
+Fork [martoms/transferio](https://github.com/martoms/transferio) and clone your fork. In that clone, start from upstream `develop` even if GitHub copied only the default branch into your fork:
+
+```sh
+git remote add upstream https://github.com/martoms/transferio.git
+git fetch upstream develop
+git switch -c feature/my-change FETCH_HEAD
+```
+
+Set up Node.js 24 and pnpm 10.28.2, then run `pnpm install --frozen-lockfile`. For a first local check, run `pnpm test:unit`. No production Redis credentials are needed for local development. After your change passes the relevant checks below, commit and push `git push -u origin feature/my-change`. Open a pull request with **base: martoms/transferio, develop**, not `master`. A fork and a normal pull request are enough; maintainer stack tooling is optional.
+
+Good first contributions include a reproducible browser bug, an accessibility improvement, a documentation fix or a small regression test. Check [existing issues](https://github.com/martoms/transferio/issues) before starting. For the Windows shell or native pairing flow, use [Transferio for Windows](https://github.com/martoms/transferio-desktop). For PWA or Android launcher changes, work against [the development branch](https://github.com/martoms/transferio/tree/develop) and follow the [Android developer notes](https://github.com/martoms/transferio/blob/develop/android/README.md).
+
 ## Propose and test
 
 Start behavior changes in OpenSpec. Include the outcome, non-goals, trust boundaries and observable examples. A bug report should give a small reproduction with dummy data and the browser version. Keep defects and security-sensitive details out of public examples if they could expose someone else's data.
