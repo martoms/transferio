@@ -43,5 +43,10 @@ androidComponents {
 dependencies {
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
     implementation 'androidx.webkit:webkit:1.17.1'
+    constraints {
+        implementation('com.google.guava:guava:33.7.2-android') {
+            because 'Patched Android Guava while androidbrowserhelper still resolves the vulnerable 33.4.8 version.'
+        }
+    }
     testImplementation 'junit:junit:4.13.2'
 }
