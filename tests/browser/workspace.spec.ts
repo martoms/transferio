@@ -56,3 +56,36 @@ test('A11Y-003 to A11Y-005 | appearance, keyboard focus and narrow layout', asyn
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect.poll(background).toBe(dark)
 })
+
+test('source link stays outside the transfer flow and is keyboard accessible', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/')
+  const url = 'https://github.com/martoms/transferio'
+  const link = page.getByRole('contentinfo').getByRole('link', { name: /Source on GitHub/ })
+  await expect(link).toHaveAttribute('href', url)
+  await expect(link.locator('svg[aria-hidden="true"]')).toBeVisible()
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    const box = await link.boundingBox()
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+  }
+  // Tab backwards from the document start to reach its last control.
+  await page.keyboard.press('Shift+Tab')
+  await expect(link).toBeFocused()
+  await expect(link).toHaveCSS('outline-style', 'solid')
+  // Keep this regression offline; GitHub is contacted only on activation.
+  await context.route(url, (route) => route.fulfill({ body: 'Source repository' }))
+  const opened = context.waitForEvent('page')
+  const originalURL = page.url()
+  await page.keyboard.press('Enter')
+  const repository = await opened
+  await expect(repository).toHaveURL(url)
+  expect(await repository.evaluate(() => window.opener === null && document.referrer === '')).toBe(
+    true
+  )
+  await expect(page).toHaveURL(originalURL)
+})
