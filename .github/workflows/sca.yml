@@ -25,9 +25,18 @@ jobs:
         with:
           path: controls
           persist-credentials: false
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the protected master source
+        if: matrix.branch == 'master'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ matrix.branch }}
+          ref: refs/heads/master
+          path: subject
+          persist-credentials: false
+      - name: Check out the protected develop source
+        if: matrix.branch == 'develop'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: refs/heads/develop
           path: subject
           persist-credentials: false
       - name: Install checksum-verified OSV-Scanner
@@ -45,8 +54,17 @@ jobs:
         run: |
           set -euo pipefail
           echo '55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check -
-          export JAVA_HOME="$JAVA_HOME_21_X64"
-          ./gradlew --no-daemon --console=plain -I "$GITHUB_WORKSPACE/controls/.github/security/inventory.gradle" inventoryForSecurity
+          # Never give repository build logic the runner's credentials, cache, or command files.
+          mkdir -p "$RUNNER_TEMP/android-source" "$RUNNER_TEMP/android-inventory"
+          git archive HEAD:android | tar -xf - -C "$RUNNER_TEMP/android-source"
+          docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/tmp -e GRADLE_USER_HOME=/tmp/gradle -e ANDROID_HOME=/sdk -e RUNNER_TEMP=/inventory \
+            -v "$ANDROID_HOME:/sdk:ro" -v "$RUNNER_TEMP/android-source:/source" \
+            -v "$RUNNER_TEMP/android-inventory:/inventory" -v "$GITHUB_WORKSPACE/controls/.github/security/inventory.gradle:/controls/inventory.gradle:ro" \
+            -w /source eclipse-temurin:21-jdk-noble@sha256:94b1944cddd1829ecf6adec6f7b0dd9eb8727320d91309cf053ee9429baf5630 \
+            /bin/bash ./gradlew --no-daemon --console=plain -I /controls/inventory.gradle inventoryForSecurity
+          test -f "$RUNNER_TEMP/android-inventory/gradle.lockfile" && test ! -L "$RUNNER_TEMP/android-inventory/gradle.lockfile"
+          cp "$RUNNER_TEMP/android-inventory/gradle.lockfile" "$RUNNER_TEMP/gradle.lockfile"
       - name: Audit pinned Node dependencies and resolved Maven components
         shell: bash
         run: |
