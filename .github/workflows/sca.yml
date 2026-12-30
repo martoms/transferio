@@ -1,0 +1,77 @@
+name: Weekly SCA
+on:
+  schedule:
+    - cron: '37 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-sca
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Dependency audit (${{ matrix.branch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [master, develop]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: controls
+          persist-credentials: false
+      - name: Check out the protected master source
+        if: matrix.branch == 'master'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: refs/heads/master
+          path: subject
+          persist-credentials: false
+      - name: Check out the protected develop source
+        if: matrix.branch == 'develop'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: refs/heads/develop
+          path: subject
+          persist-credentials: false
+      - name: Install checksum-verified OSV-Scanner
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 --output osv-scanner https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64
+          echo '57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  osv-scanner' | sha256sum --check -
+          chmod +x osv-scanner
+      - name: Resolve Android runtime, test and build dependencies (if present)
+        if: hashFiles('subject/android/gradlew') != ''
+        working-directory: subject/android
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check -
+          # Never give repository build logic the runner's credentials, cache, or command files.
+          mkdir -p "$RUNNER_TEMP/android-source" "$RUNNER_TEMP/android-inventory"
+          git archive HEAD:android | tar -xf - -C "$RUNNER_TEMP/android-source"
+          docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/tmp -e GRADLE_USER_HOME=/tmp/gradle -e ANDROID_HOME=/sdk -e RUNNER_TEMP=/inventory \
+            -v "$ANDROID_HOME:/sdk:ro" -v "$RUNNER_TEMP/android-source:/source" \
+            -v "$RUNNER_TEMP/android-inventory:/inventory" -v "$GITHUB_WORKSPACE/controls/.github/security/inventory.gradle:/controls/inventory.gradle:ro" \
+            -w /source eclipse-temurin:21-jdk-noble@sha256:94b1944cddd1829ecf6adec6f7b0dd9eb8727320d91309cf053ee9429baf5630 \
+            /bin/bash ./gradlew --no-daemon --console=plain -I /controls/inventory.gradle inventoryForSecurity
+          test -f "$RUNNER_TEMP/android-inventory/gradle.lockfile" && test ! -L "$RUNNER_TEMP/android-inventory/gradle.lockfile"
+          cp "$RUNNER_TEMP/android-inventory/gradle.lockfile" "$RUNNER_TEMP/gradle.lockfile"
+      - name: Audit pinned Node dependencies and resolved Maven components
+        shell: bash
+        run: |
+          set -euo pipefail
+          inputs=(--lockfile=subject/pnpm-lock.yaml)
+          if [[ -e subject/android/gradlew ]]; then
+            test -s "$RUNNER_TEMP/gradle.lockfile"
+            inputs+=("--lockfile=$RUNNER_TEMP/gradle.lockfile")
+          fi
+          "$RUNNER_TEMP/osv-scanner" scan source "${inputs[@]}"
