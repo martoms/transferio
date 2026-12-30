@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, rmSync, utimesSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, symlinkSync, utimesSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
-import { updateGraph } from '../../tools/graphify.mjs'
+import { fingerprint, updateGraph } from '../../tools/graphify.mjs'
 import { gitFixture } from '../fixture.mjs'
 
 const setup = () => {
@@ -73,4 +73,20 @@ test('a stale lock is reported with its cause and left for the owner to inspect'
   )
   expect(existsSync(lock)).toBe(true)
   expect(build).not.toHaveBeenCalled()
+})
+
+test('fingerprints regular source files but not symlink targets', ({ skip }) => {
+  const { root, source, write } = setup()
+  const link = join(root, 'linked-source.ts')
+  try {
+    symlinkSync(source, link, 'file')
+  } catch (error) {
+    if (process.platform === 'win32' && error.code === 'EPERM') return skip()
+    throw error
+  }
+  const before = fingerprint(root)
+  rmSync(link)
+  expect(fingerprint(root)).toBe(before)
+  write('linked-source.ts', 'export const another = 1')
+  expect(fingerprint(root)).not.toBe(before)
 })
