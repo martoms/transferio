@@ -60,3 +60,11 @@ jobs:
         run: |
           node tools/build-android-web.mjs
           node tools/test-android-web.mjs
+
+      - name: Compile the Android launcher and run its unit regressions
+        if: hashFiles('android/gradlew') != ''
+        working-directory: android
+        run: |
+          echo '55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check -
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./gradlew --no-daemon --console=plain :app:testDebugUnitTest :app:compileReleaseJavaWithJavac
