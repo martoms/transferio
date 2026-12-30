@@ -1,0 +1,33 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+
+// Only invoked in weekly CI. Resolve the actual variant graph, not version strings in build.gradle.
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    root.tasks.register('inventoryForSecurity') {
+        doLast {
+            def modules = new TreeSet<String>()
+            def visit = { cfg ->
+                def graph = cfg.incoming.resolutionResult
+                def failed = graph.allDependencies.find { it instanceof UnresolvedDependencyResult }
+                if (failed) throw new GradleException("Unresolved dependency in ${cfg.name}: ${failed.attempted}")
+                graph.allComponents.each { component ->
+                    def id = component.id
+                    if (id instanceof ModuleComponentIdentifier) modules << "${id.group}:${id.module}:${id.version}"
+                }
+            }
+            def runtimeGraphs = 0
+            root.allprojects.each { project ->
+                project.configurations.findAll { c ->
+                    c.canBeResolved && (c.name.endsWith('RuntimeClasspath') || c.name.endsWith('CompileClasspath'))
+                }.each { cfg -> visit(cfg); runtimeGraphs++ }
+                def cp = project.buildscript.configurations.findByName('classpath')
+                if (cp?.canBeResolved) visit(cp)
+            }
+            if (!runtimeGraphs || !modules) throw new GradleException('No Android dependency graph resolved.')
+            def target = new File(System.getenv('RUNNER_TEMP'), 'gradle.lockfile')
+            target.setText(modules.collect { "${it}=securityInventory" }.join('\n') + '\n', 'UTF-8')
+            println "Resolved ${modules.size()} Maven components across ${runtimeGraphs} variant configurations plus buildscript classpaths."
+        }
+    }
+}
