@@ -22,7 +22,7 @@ test('Scan QR camera reads a real invitation without navigation and releases the
   )
   let navigatedOffsite = false
   guest.on('request', (req) => {
-    if (req.url().startsWith('https://unrelated.invalid')) navigatedOffsite = true
+    if (new URL(req.url()).origin === 'https://unrelated.invalid') navigatedOffsite = true
   })
   await guest.addInitScript(
     ({ png, other }) => {

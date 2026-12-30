@@ -33,10 +33,16 @@ jobs:
           path: subject
           persist-credentials: false
       - name: Check out the protected develop source
-        if: matrix.branch == 'develop'
+        if: matrix.branch == 'develop' && (github.event_name == 'schedule' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop')
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: refs/heads/develop
+          path: subject
+          persist-credentials: false
+      - name: Check out the selected revision for a manual candidate audit
+        if: matrix.branch == 'develop' && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/develop'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
           path: subject
           persist-credentials: false
       - name: Install checksum-verified OSV-Scanner

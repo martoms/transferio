@@ -1,15 +1,20 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import {
+  closeSync,
+  constants,
   existsSync,
+  fstatSync,
   lstatSync,
   mkdirSync,
+  openSync,
+  realpathSync,
   readFileSync,
   rmdirSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const git = (root, ...args) =>
@@ -32,11 +37,42 @@ export const fingerprint = (root) => {
     )
       continue
     const file = join(root, name)
-    if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue
-    hash
-      .update(name)
-      .update('\0')
-      .update(createHash('sha256').update(readFileSync(file)).digest())
+    // Read from a single validated descriptor. Never inspect a pathname then reopen it.
+    let fd
+    try {
+      fd = openSync(
+        file,
+        constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0)
+      )
+    } catch (error) {
+      if (['ENOENT', 'ELOOP', 'ENOTDIR', 'EISDIR'].includes(error.code)) continue
+      throw error
+    }
+    try {
+      const actual = fstatSync(fd)
+      const entry = lstatSync(file, { throwIfNoEntry: false })
+      if (
+        !actual.isFile() ||
+        !entry?.isFile() ||
+        actual.dev !== entry.dev ||
+        actual.ino !== entry.ino
+      )
+        continue
+      const inside = relative(realpathSync(root), realpathSync(file))
+      if (
+        inside === '..' ||
+        inside.startsWith('../') ||
+        inside.startsWith('..\\') ||
+        isAbsolute(inside)
+      )
+        continue
+      hash
+        .update(name)
+        .update('\0')
+        .update(createHash('sha256').update(readFileSync(fd)).digest())
+    } finally {
+      closeSync(fd)
+    }
   }
   return hash.digest('hex')
 }

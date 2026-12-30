@@ -52,12 +52,10 @@ public final class LocalActivity extends Activity {
         view.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
                 Uri u=req.getUrl();
-                if (!"GET".equals(req.getMethod()) || !"https".equals(u.getScheme()) ||
-                    !WebViewAssetLoader.DEFAULT_DOMAIN.equals(u.getEncodedAuthority()) || u.getQuery()!=null)
-                    return blocked();
                 String path=u.getEncodedPath();
+                if (!LaunchPolicy.isPackagedAsset(req.getMethod(),u.getScheme(),u.getEncodedAuthority(),path,u.getQuery()))
+                    return blocked();
                 if ("/".equals(path)) u=Uri.parse(LaunchPolicy.ORIGIN+"/index.html");
-                else if(path==null || !path.matches("/(?:android-home\\.html|index\\.html|assets/[A-Za-z0-9._-]+|icons/[A-Za-z0-9._-]+|favicon\\.svg|manifest\\.webmanifest)")) return blocked();
                 WebResourceResponse r=assets.shouldInterceptRequest(u);
                 if(r==null || r.getData()==null) return blocked();
                 Map<String,String> h=new HashMap<>();
