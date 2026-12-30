@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.2] - 2026-12-30
+
+Web maintenance and security patch.
+
+### Added
+
+- A Source on GitHub link in the workspace footer for users and contributors.
+- Contributor onboarding, private vulnerability reporting guidance, and a documented production release checklist.
+
+### Security and maintenance
+
+- Automated source scanning on pull requests and weekly dependency inventory audits.
+- Updated compatible development-tool dependencies and made Graphify source-file validation more robust.
+- Kept the release scoped to the production web branch.
+
+### Known limitations
+
+- This release does not publish a new Android app or Windows installer.
+
 ## [1.1.1] - 2026-12-17
 
 Received files still download automatically. History keeps them for previews and removal without another download action.
