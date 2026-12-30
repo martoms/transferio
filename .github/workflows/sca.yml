@@ -56,7 +56,8 @@ jobs:
           echo '55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check -
           # Never give repository build logic the runner's credentials, cache, or command files.
           mkdir -p "$RUNNER_TEMP/android-source" "$RUNNER_TEMP/android-inventory"
-          git archive HEAD:android | tar -xf - -C "$RUNNER_TEMP/android-source"
+          git -C .. archive HEAD -- android | tar -xf - --strip-components=1 -C "$RUNNER_TEMP/android-source"
+          test -f "$RUNNER_TEMP/android-source/gradlew"
           docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
             -e HOME=/tmp -e GRADLE_USER_HOME=/tmp/gradle -e ANDROID_HOME=/sdk -e RUNNER_TEMP=/inventory \
             -v "$ANDROID_HOME:/sdk:ro" -v "$RUNNER_TEMP/android-source:/source" \
